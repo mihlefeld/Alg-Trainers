@@ -44,6 +44,7 @@ pub struct TrainerController {
     pub search_all_angles: bool,
     pub saved_search_queries: BTreeMap<String, SavedSearchQuery>,
     pub active_search_query: String,
+    pub editing_search_query: bool,
     pub default_search_query: Option<String>,
     pub settings: serde_json::Value,
     pub settings_ready: bool,
@@ -156,6 +157,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
             .map(|(name, _)| name.clone())
             .unwrap_or_default()
     });
+    let editing_search_query = use_state(|| false);
     let settings_ref = use_mut_ref(|| settings.clone());
     *settings_ref.borrow_mut() = settings.clone();
     let presets = use_state(BTreeMap::<String, SelectionPreset>::new);
@@ -177,6 +179,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let search_cells = search_cells.clone();
         let search_all_angles = search_all_angles.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         let settings = settings.clone();
         let trainer_id = trainer_id.clone();
         use_effect_with(trainer_id.clone(), move |_| {
@@ -188,6 +191,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                     search_cells.set(query.cells.clone());
                     search_all_angles.set(query.all_angles);
                     active_search_query.set(name);
+                    editing_search_query.set(false);
                 }
             } else {
                 search_open.set(false);
@@ -195,6 +199,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 search_cells.set(BTreeMap::new());
                 search_all_angles.set(true);
                 active_search_query.set(String::new());
+                editing_search_query.set(false);
             }
             || ()
         });
@@ -1143,17 +1148,21 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     let on_search_query_change = {
         let search_query = search_query.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         Callback::from(move |value| {
             search_query.set(value);
             active_search_query.set(String::new());
+            editing_search_query.set(true);
         })
     };
     let on_search_cells_change = {
         let search_cells = search_cells.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         Callback::from(move |value| {
             search_cells.set(value);
             active_search_query.set(String::new());
+            editing_search_query.set(true);
         })
     };
     let on_search_color_change = {
@@ -1163,9 +1172,11 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     let on_search_all_angles_change = {
         let search_all_angles = search_all_angles.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         Callback::from(move |value| {
             search_all_angles.set(value);
             active_search_query.set(String::new());
+            editing_search_query.set(true);
         })
     };
     let on_save_search_query = {
@@ -1176,6 +1187,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let search_cells = search_cells.clone();
         let search_all_angles = search_all_angles.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         Callback::from(move |(name, make_default): (String, bool)| {
             let mut next_settings = settings_ref.borrow().as_ref().clone();
             let mut saved = search::saved_queries(&next_settings, &trainer_id);
@@ -1193,6 +1205,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
             search::store_saved_queries(&mut next_settings, &trainer_id, saved);
             on_update_settings.emit(next_settings);
             active_search_query.set(name);
+            editing_search_query.set(false);
         })
     };
     let on_use_search_query = {
@@ -1202,12 +1215,14 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let search_cells = search_cells.clone();
         let search_all_angles = search_all_angles.clone();
         let active_search_query = active_search_query.clone();
+        let editing_search_query = editing_search_query.clone();
         Callback::from(move |name: String| {
             if name.is_empty() {
                 search_query.set(String::new());
                 search_cells.set(BTreeMap::new());
                 search_all_angles.set(true);
                 active_search_query.set(String::new());
+                editing_search_query.set(false);
                 return;
             }
             let saved = search::saved_queries(&settings_ref.borrow(), &trainer_id);
@@ -1216,8 +1231,10 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 search_cells.set(query.cells.clone());
                 search_all_angles.set(query.all_angles);
                 active_search_query.set(name);
+                editing_search_query.set(false);
             } else {
                 active_search_query.set(String::new());
+                editing_search_query.set(true);
             }
         })
     };
@@ -1275,6 +1292,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         search_all_angles: *search_all_angles,
         saved_search_queries: search::saved_queries(&settings, &trainer_id).queries,
         active_search_query: (*active_search_query).clone(),
+        editing_search_query: *editing_search_query,
         default_search_query: search::saved_queries(&settings, &trainer_id).default_query,
         settings: (*settings).clone(),
         settings_ready,

@@ -80,6 +80,7 @@ pub struct SelectionViewProps {
     pub search_all_angles: bool,
     pub saved_search_queries: BTreeMap<String, SavedSearchQuery>,
     pub active_search_query: String,
+    pub editing_search_query: bool,
     pub default_search_query: Option<String>,
     pub on_open_settings: Callback<()>,
     pub on_start_training: Callback<()>,
@@ -305,6 +306,7 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                         all_angles={props.search_all_angles}
                         saved_queries={props.saved_search_queries.clone()}
                         active_query={props.active_search_query.clone()}
+                        editing_query={props.editing_search_query}
                         default_query={props.default_search_query.clone()}
                         on_query_change={props.on_search_query_change.clone()}
                         on_cells_change={props.on_search_cells_change.clone()}

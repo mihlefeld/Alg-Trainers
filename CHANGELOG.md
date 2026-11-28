@@ -12,3 +12,7 @@
 
 - Algset bulk actions now operate on visible results while a trainer search is active.
 - Trainer case groups can use a compact row-wrapped layout from the Styling settings.
+
+### Fixed
+
+- Clearing a saved search reliably selects "No filter", while modifying filters displays "New filter..." until saved.

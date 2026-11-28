@@ -57,6 +57,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     search_all_angles={ctrl.search_all_angles}
                     saved_search_queries={ctrl.saved_search_queries}
                     active_search_query={ctrl.active_search_query}
+                    editing_search_query={ctrl.editing_search_query}
                     default_search_query={ctrl.default_search_query}
                     on_open_settings={ctrl.on_open_settings}
                     on_start_training={ctrl.on_start_training}

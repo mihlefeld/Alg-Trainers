@@ -15,6 +15,7 @@ pub struct SearchPanelProps {
     pub all_angles: bool,
     pub saved_queries: BTreeMap<String, SavedSearchQuery>,
     pub active_query: String,
+    pub editing_query: bool,
     pub default_query: Option<String>,
     pub on_query_change: Callback<String>,
     pub on_cells_change: Callback<BTreeMap<usize, String>>,
@@ -28,6 +29,12 @@ pub struct SearchPanelProps {
 
 #[function_component(SearchPanel)]
 pub fn search_panel(props: &SearchPanelProps) -> Html {
+    let query_select = use_node_ref();
+    let selected_value = if props.editing_query {
+        "__new_filter__".to_owned()
+    } else {
+        props.active_query.clone()
+    };
     html! {
         <div class="searchPanel borderedContainer pad colFlex">
             if let Some(template) = search_template_svg(&props.bundle, &props.cells, &props.cube_colors) {
@@ -93,7 +100,8 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                     <span>{"Default"}</span>
                     <input
                         type="checkbox"
-                        checked={if props.active_query.is_empty() {
+                        disabled={props.editing_query}
+                        checked={!props.editing_query && if props.active_query.is_empty() {
                             props.default_query.is_none()
                         } else {
                             props.default_query.as_deref() == Some(props.active_query.as_str())
@@ -162,10 +170,14 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                                 return;
                             };
                             let name = name.trim().to_owned();
-                            if name.is_empty() || name.eq_ignore_ascii_case("No filter") {
+                            if name.is_empty()
+                                || name.eq_ignore_ascii_case("No filter")
+                                || name.eq_ignore_ascii_case("New filter...")
+                                || name == "__new_filter__"
+                            {
                                 if !name.is_empty() {
                                     let _ = window.alert_with_message(
-                                        "\"No filter\" is reserved and cannot be edited.",
+                                        "That search query name is reserved.",
                                     );
                                 }
                                 return;
@@ -181,7 +193,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                 >
                     {"save"}
                 </button>
-                if !props.active_query.is_empty() {
+                if !props.active_query.is_empty() && !props.editing_query {
                     <button
                         class="material-symbols-outlined abutton compactButton savedSearchDelete"
                         title="Delete saved search query"
@@ -201,7 +213,13 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                     aria-label="Clear search"
                     onclick={{
                         let on_use_query = props.on_use_query.clone();
-                        Callback::from(move |_| on_use_query.emit(String::new()))
+                        let query_select = query_select.clone();
+                        Callback::from(move |_| {
+                            if let Some(select) = query_select.cast::<HtmlSelectElement>() {
+                                select.set_value("");
+                            }
+                            on_use_query.emit(String::new());
+                        })
                     }}
                 >
                     {"close"}
@@ -209,8 +227,10 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
             </div>
             <div class="rowFlex savedSearchRow">
                 <select
+                    key={selected_value.clone()}
+                    ref={query_select}
                     aria-label="Saved search queries"
-                    value={props.active_query.clone()}
+                    value={selected_value}
                     onchange={{
                         let on_use_query = props.on_use_query.clone();
                         Callback::from(move |event: Event| on_use_query.emit(
@@ -221,6 +241,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                     }}
                 >
                     <option value="">{"No filter"}</option>
+                    <option value="__new_filter__" disabled=true>{"New filter..."}</option>
                     {for props.saved_queries.keys().map(|name| html! {
                         <option value={name.clone()}>
                             {name}
