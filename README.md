@@ -69,6 +69,9 @@ IP-aware rate limits.
   the built-in "No filter" option represents the unfiltered state.
 - Trainer case groups are grouped beneath their algset headers and can be
   switched to a compact, wrapping row layout in Styling settings.
+- Styling settings include read-only Dark and Light themes plus editable named
+  custom themes. Themes are synced and included in backups; legacy color
+  overrides migrate to a custom theme named "Custom".
 - The home page can be edited to reorder or hide puzzle sections and trainers.
   Its personalized layout is stored with synced settings, and the edit control
   indicates newly added trainers until editing is opened.

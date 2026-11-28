@@ -22,6 +22,7 @@ pub fn settings_provider(props: &SettingsProviderProps) -> Html {
     let settings = use_state(|| {
         let mut initial = serde_json::json!({});
         cube_schemes::migrate(&mut initial);
+        theme::migrate(&mut initial);
         Rc::new(initial)
     });
     let ready = use_state(|| false);

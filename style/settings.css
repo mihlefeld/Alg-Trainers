@@ -166,10 +166,14 @@ dialog#settings .accountSection span {
     align-items: center;
 }
 
-.cubeSchemeActions {
+.cubeSchemeActions, .themeActions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.2em;
+}
+
+.themeSettingEntry {
+    align-items: center;
 }
 
 .settingsSidebar {
@@ -182,7 +186,8 @@ dialog#settings .accountSection span {
   border-radius: var(--borderRadius);
 }
 
-dialog#settings .cubeSchemeActions button {
+dialog#settings .cubeSchemeActions button,
+dialog#settings .themeActions button {
     width: auto;
     padding: 0.1em 0.4em;
     flex-grow: 1;
@@ -257,6 +262,8 @@ dialog#settings .cubeTrainerEntry span {
     height: auto;
 }
 
-dialog#settings .cubeSchemeEntry span, dialog#settings .colorSetting span {
+dialog#settings .cubeSchemeEntry span,
+dialog#settings .themeSettingEntry span,
+dialog#settings .colorSetting span {
     width: auto;
 }

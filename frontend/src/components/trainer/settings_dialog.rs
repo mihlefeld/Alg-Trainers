@@ -1,12 +1,9 @@
 use crate::components::account_settings::AccountSettings;
 use crate::components::cube_settings::CubeSettings;
 use crate::components::modal::ModalDialog;
-use crate::components::settings_controls::{
-    ColorInputRow, SettingsSection, StepperSetting, ToggleSetting,
-};
-use crate::logic::theme::{
-    adjust_size_setting, default_theme_colors, setting_color, update_scramble_override,
-};
+use crate::components::settings_controls::{SettingsSection, StepperSetting, ToggleSetting};
+use crate::components::theme_settings::ThemeSettings;
+use crate::logic::theme::{adjust_size_setting, update_scramble_override};
 use crate::services::storage::{export_backup, import_backup_file, read_file_text};
 use std::collections::BTreeMap;
 use wasm_bindgen_futures::spawn_local;
@@ -43,14 +40,6 @@ const SIZE_SETTINGS: [(&str, &str); 3] = [
     ("baseSize", "Base size"),
     ("timerSize", "Timer size"),
     ("scrambleSize", "Scramble size"),
-];
-
-const THEME_COLORS: [(&str, &str); 5] = [
-    ("--background", "Background"),
-    ("--text", "Text"),
-    ("--primary", "Primary"),
-    ("--secondary", "Secondary"),
-    ("--accent", "Accent"),
 ];
 
 const BLD_SCHEMES: [(&str, &str); 2] = [
@@ -122,8 +111,6 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
             });
         })
     };
-
-    let background = setting_color(settings, "--background");
 
     html! {
         <ModalDialog id="settings" class="colFlex borderedContainer" on_close={props.on_close.clone()}>
@@ -233,62 +220,10 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                             />
                         }
                     })}
-                    <div class="settingsEntry">
-                        <div>{"Theme"}</div>
-                        <div class="plusMinus">
-                            <button
-                                class="material-symbols-outlined abutton"
-                                title="Light theme"
-                                onclick={{
-                                    let next = settings.clone();
-                                    let on_update = on_update.clone();
-                                    Callback::from(move |_| {
-                                        let mut next = next.clone();
-                                        next["colors"] = serde_json::to_value(default_theme_colors("light")).unwrap();
-                                        on_update.emit(next);
-                                    })
-                                }}
-                            >
-                                {"light_mode"}
-                            </button>
-                            <button
-                                class="material-symbols-outlined abutton"
-                                title="Dark theme"
-                                onclick={{
-                                    let next = settings.clone();
-                                    let on_update = on_update.clone();
-                                    Callback::from(move |_| {
-                                        let mut next = next.clone();
-                                        next["colors"] = serde_json::to_value(default_theme_colors("dark")).unwrap();
-                                        on_update.emit(next);
-                                    })
-                                }}
-                            >
-                                {"dark_mode"}
-                            </button>
-                        </div>
-                    </div>
-                    {for THEME_COLORS.into_iter().map(|(key, label)| {
-                        let value = setting_color(settings, key);
-                        let next = settings.clone();
-                        let on_update = on_update.clone();
-                        html! {
-                            <ColorInputRow
-                                {label}
-                                aria_label={format!("{label} color")}
-                                {value}
-                                background={background.clone()}
-                                on_change={Callback::from(move |new_value: String| {
-                                    let mut next = next.clone();
-                                    if next.get("colors").and_then(serde_json::Value::as_object).is_none() {
-                                        next["colors"] = serde_json::json!({});
-                                    }
-                                    next["colors"][key] = new_value.into();
-                                    on_update.emit(next);
-                                })}
-                            />
-                        }
-                    })}
+                    <ThemeSettings
+                        settings={settings.clone()}
+                        on_change={on_update.clone()}
+                    />
                 </div>
             </SettingsSection>
 

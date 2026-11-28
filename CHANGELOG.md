@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+## [0.7.0] - 2026-11-28
+
+### Added
+
+- Named custom interface themes with controls for adding, renaming, editing, selecting, and deleting them.
+- Read-only Dark and Light themes in the Styling theme picker.
+
+### Changed
+
+- Existing color-only theme settings migrate to a selectable custom theme named "Custom".
+
 ## [0.6.0] - 2026-11-28
 
 ### Added

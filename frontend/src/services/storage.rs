@@ -1,4 +1,4 @@
-use crate::logic::{algs, cube_schemes, results};
+use crate::logic::{algs, cube_schemes, results, theme};
 use crate::models::{SelectionPreset, StoredResult, TrainerCase, UserAlgState};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use wasm_bindgen::prelude::*;
@@ -489,7 +489,9 @@ pub async fn load_settings(persist_migration: bool) -> serde_json::Value {
     if let Some(value) = get_stored(SETTINGS_KEY).await {
         if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&value) {
             settings = parsed;
-            if cube_schemes::migrate(&mut settings) && persist_migration {
+            let migrated_cube_colors = cube_schemes::migrate(&mut settings);
+            let migrated_themes = theme::migrate(&mut settings);
+            if (migrated_cube_colors || migrated_themes) && persist_migration {
                 put_stored(SETTINGS_KEY.to_owned(), settings.to_string()).await;
             }
         }
@@ -497,6 +499,7 @@ pub async fn load_settings(persist_migration: bool) -> serde_json::Value {
     if settings.get("cubeColorSchemes").is_none() {
         cube_schemes::migrate(&mut settings);
     }
+    theme::migrate(&mut settings);
     settings
 }
 
