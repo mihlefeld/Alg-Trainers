@@ -35,6 +35,16 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
     } else {
         props.active_query.clone()
     };
+    {
+        let query_select = query_select.clone();
+        let selected_value = selected_value.clone();
+        use_effect_with(selected_value.clone(), move |_| {
+            if let Some(select) = query_select.cast::<HtmlSelectElement>() {
+                select.set_value(&selected_value);
+            }
+            || ()
+        });
+    }
     html! {
         <div class="searchPanel borderedContainer pad colFlex">
             if let Some(template) = search_template_svg(&props.bundle, &props.cells, &props.cube_colors) {
@@ -227,10 +237,10 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
             </div>
             <div class="rowFlex savedSearchRow">
                 <select
-                    key={selected_value.clone()}
+                    key={format!("{}:{}", selected_value, props.saved_queries.len())}
                     ref={query_select}
                     aria-label="Saved search queries"
-                    value={selected_value}
+                    value={selected_value.clone()}
                     onchange={{
                         let on_use_query = props.on_use_query.clone();
                         Callback::from(move |event: Event| on_use_query.emit(
@@ -240,10 +250,19 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                         ))
                     }}
                 >
-                    <option value="">{"No filter"}</option>
-                    <option value="__new_filter__" disabled=true>{"New filter..."}</option>
+                    <option value="" selected={selected_value.is_empty()}>{"No filter"}</option>
+                    <option
+                        value="__new_filter__"
+                        disabled=true
+                        selected={selected_value == "__new_filter__"}
+                    >
+                        {"New filter..."}
+                    </option>
                     {for props.saved_queries.keys().map(|name| html! {
-                        <option value={name.clone()}>
+                        <option
+                            value={name.clone()}
+                            selected={selected_value == *name}
+                        >
                             {name}
                         </option>
                     })}
