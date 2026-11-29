@@ -69,7 +69,8 @@ fn preset_row(props: &PresetRowProps) -> Html {
 pub struct PresetsPanelProps {
     pub trainer_id: String,
     pub presets: BTreeMap<String, SelectionPreset>,
-    pub selected_algsets: BTreeMap<String, bool>,
+    pub default_selected: Vec<String>,
+    pub default_selected_algsets: BTreeMap<String, bool>,
     pub on_use_preset: Callback<SelectionPreset>,
     pub on_add_to_selection: Callback<SelectionPreset>,
     pub on_remove_from_selection: Callback<SelectionPreset>,
@@ -96,8 +97,8 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
     };
 
     let default_preset = SelectionPreset {
-        sel_cases: vec!["1".to_owned(), "2".to_owned()],
-        selected_alg_sets: props.selected_algsets.clone(),
+        sel_cases: props.default_selected.clone(),
+        selected_alg_sets: props.default_selected_algsets.clone(),
         deleted: false,
     };
     let show_default = props
@@ -171,7 +172,7 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
                             })
                         }}
                     />
-                    <button class="abutton" style="padding: 0em;" onclick={on_add_new}>{"Add"}</button>
+                    <button class="abutton" onclick={on_add_new}>{"Add"}</button>
                 </div>
             </div>
             <div style="width:100%; display:flex; justify-content:space-between; align-items:end;">

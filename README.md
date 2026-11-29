@@ -69,6 +69,9 @@ IP-aware rate limits.
   selection of more than ten.
   Hold down delay and base, timer, and scramble sizes stay on each device
   instead of syncing; they are still included in backups.
+- On a trainer's first visit, every algset is active and the first two cases in
+  catalog display order form a demonstration selection. Later visits retain
+  the user's saved case and algset choices.
 - Trainers can save named text and diagram search queries in synced settings.
   A per-trainer default query activates automatically when the trainer opens;
   the built-in "No filter" option represents the unfiltered state.

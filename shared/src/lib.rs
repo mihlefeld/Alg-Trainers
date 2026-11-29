@@ -53,7 +53,6 @@ pub struct TrainerGroup {
 pub struct TrainerAlgset {
     pub name: String,
     pub groups: Vec<String>,
-    pub selected: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

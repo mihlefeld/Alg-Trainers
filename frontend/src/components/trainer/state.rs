@@ -114,14 +114,8 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
             .collect(),
     );
 
-    let selected = use_state(Vec::<String>::new);
-    let selected_algsets = use_state(|| {
-        bundle
-            .algsets
-            .iter()
-            .map(|algset| (algset.name.clone(), algset.selected))
-            .collect::<BTreeMap<_, _>>()
-    });
+    let selected = use_state(|| selection::default_selected_cases(&bundle));
+    let selected_algsets = use_state(|| selection::default_selected_algsets(&bundle));
     let recap_remaining = use_state(Vec::<String>::new);
     let recap_active = use_state(|| false);
     let recap_saved = use_state(|| None::<RecapProgress>);
@@ -225,11 +219,11 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let current_scramble = current_scramble.clone();
         use_effect_with(trainer_id.clone(), move |_| {
             spawn_local(async move {
-                let mut loaded_selected = vec!["1".to_owned(), "2".to_owned()];
+                let mut loaded_selected = selection::default_selected_cases(&bundle);
+                let mut loaded_algsets = selection::default_selected_algsets(&bundle);
                 if let Some(value) = get_stored(&selection_key).await {
                     if let Ok(parsed) = serde_json::from_str::<Vec<String>>(&value) {
                         loaded_selected = parsed;
-                        selected.set(loaded_selected.clone());
                     } else if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&value) {
                         if let Some(cases) =
                             parsed.get("cases").and_then(serde_json::Value::as_array)
@@ -239,29 +233,23 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                                 .filter_map(serde_json::Value::as_str)
                                 .map(str::to_owned)
                                 .collect();
-                            selected.set(loaded_selected.clone());
                         }
                         if let Some(algsets) =
                             parsed.get("algsets").and_then(serde_json::Value::as_object)
                         {
-                            selected_algsets.set(
-                                algsets
-                                    .iter()
-                                    .filter_map(|(name, value)| {
-                                        value.as_bool().map(|value| (name.clone(), value))
-                                    })
-                                    .collect(),
-                            );
+                            loaded_algsets.extend(algsets.iter().filter_map(|(name, value)| {
+                                value.as_bool().map(|value| (name.clone(), value))
+                            }));
                         }
                     }
-                } else {
-                    selected.set(loaded_selected.clone());
                 }
                 if let Some(value) = get_stored(&format!("{selection_key}Algsets")).await {
                     if let Ok(parsed) = serde_json::from_str::<BTreeMap<String, bool>>(&value) {
-                        selected_algsets.set(parsed);
+                        loaded_algsets.extend(parsed);
                     }
                 }
+                selected.set(loaded_selected.clone());
+                selected_algsets.set(loaded_algsets);
                 let mut loaded_results = Vec::new();
                 if let Some(value) = get_stored(&times_key).await {
                     if let Some((parsed, changed)) =
@@ -350,6 +338,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let trainer_id = bundle.trainer_id.clone();
         let selection_key = selection_storage_key.clone();
         let times_key = times_storage_key.clone();
+        let bundle = bundle.clone();
         let cases = bundle.cases.clone();
         let selected = selected.clone();
         let selected_algsets = selected_algsets.clone();
@@ -366,42 +355,42 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 let stored_results = stored_results.clone();
                 let presets = presets.clone();
                 let custom_algs = custom_algs.clone();
+                let bundle = bundle.clone();
                 spawn_local(async move {
+                    let mut loaded_selected = selection::default_selected_cases(&bundle);
+                    let mut loaded_algsets = selection::default_selected_algsets(&bundle);
                     if let Some(value) = get_stored(&selection_key).await {
                         if let Ok(parsed) = serde_json::from_str::<Vec<String>>(&value) {
-                            selected.set(parsed);
+                            loaded_selected = parsed;
                         } else if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&value)
                         {
                             if let Some(cases) =
                                 parsed.get("cases").and_then(serde_json::Value::as_array)
                             {
-                                selected.set(
-                                    cases
-                                        .iter()
-                                        .filter_map(serde_json::Value::as_str)
-                                        .map(str::to_owned)
-                                        .collect(),
-                                );
+                                loaded_selected = cases
+                                    .iter()
+                                    .filter_map(serde_json::Value::as_str)
+                                    .map(str::to_owned)
+                                    .collect();
                             }
                             if let Some(algsets) =
                                 parsed.get("algsets").and_then(serde_json::Value::as_object)
                             {
-                                selected_algsets.set(
-                                    algsets
-                                        .iter()
-                                        .filter_map(|(name, value)| {
-                                            value.as_bool().map(|value| (name.clone(), value))
-                                        })
-                                        .collect(),
-                                );
+                                loaded_algsets.extend(algsets.iter().filter_map(
+                                    |(name, value)| {
+                                        value.as_bool().map(|value| (name.clone(), value))
+                                    },
+                                ));
                             }
                         }
                     }
                     if let Some(value) = get_stored(&format!("{selection_key}Algsets")).await {
                         if let Ok(parsed) = serde_json::from_str::<BTreeMap<String, bool>>(&value) {
-                            selected_algsets.set(parsed);
+                            loaded_algsets.extend(parsed);
                         }
                     }
+                    selected.set(loaded_selected);
+                    selected_algsets.set(loaded_algsets);
                     if let Some(value) = get_stored(&times_key).await {
                         if let Some((parsed, _)) = results::parse_stored_results(&times_key, &value)
                         {

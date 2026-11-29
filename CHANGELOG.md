@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [0.11.0] - 2026-11-29
+
+### Changed
+
+- Trainer catalog data no longer stores selected algset defaults. Browser
+  selections remain user-specific, with every algset active on a first visit.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

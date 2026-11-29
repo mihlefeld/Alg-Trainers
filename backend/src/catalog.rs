@@ -277,12 +277,12 @@ async fn seed_trainer(
 
     execute(
         db,
-        "INSERT INTO trainers (trainer_id, puzzle, method, name, \"order\", icon_path, title, pre_rotations, post_rotations, pre_moves, post_moves, selected_algsets, max_algs_per_row, selection_key, times_key, u_move_cycles, include_name, include_image)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+        "INSERT INTO trainers (trainer_id, puzzle, method, name, \"order\", icon_path, title, pre_rotations, post_rotations, pre_moves, post_moves, max_algs_per_row, selection_key, times_key, u_move_cycles, include_name, include_image)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
          ON CONFLICT (trainer_id) DO UPDATE SET puzzle=EXCLUDED.puzzle, method=EXCLUDED.method,
          name=EXCLUDED.name, \"order\"=EXCLUDED.\"order\", icon_path=EXCLUDED.icon_path, title=EXCLUDED.title,
          pre_rotations=EXCLUDED.pre_rotations, post_rotations=EXCLUDED.post_rotations,
-         pre_moves=EXCLUDED.pre_moves, post_moves=EXCLUDED.post_moves, selected_algsets=EXCLUDED.selected_algsets,
+         pre_moves=EXCLUDED.pre_moves, post_moves=EXCLUDED.post_moves,
          max_algs_per_row=EXCLUDED.max_algs_per_row, selection_key=EXCLUDED.selection_key,
          times_key=EXCLUDED.times_key, u_move_cycles=EXCLUDED.u_move_cycles,
          include_name=EXCLUDED.include_name, include_image=EXCLUDED.include_image",
@@ -298,7 +298,6 @@ async fn seed_trainer(
             serde_json::to_value(post_rotations)?.into(),
             serde_json::to_value(pre_moves)?.into(),
             serde_json::to_value(post_moves)?.into(),
-            read_json::<serde_json::Value>(directory.join("selected_algsets.json"))?.into(),
             max_algs_per_row.into(),
             selection_key.into(),
             times_key.into(),
@@ -534,7 +533,6 @@ pub async fn load(
     else {
         return Ok(None);
     };
-    let selected_algsets = trainer.selected_algsets.clone();
     let (selection_key, times_key) = trainer_storage_keys(&trainer);
     let pre_rotations = json_string_vec(trainer.pre_rotations);
     let post_rotations = normalize_option_alias_text(
@@ -640,10 +638,6 @@ pub async fn load(
         .map(|row| -> Result<TrainerAlgset, DbErr> {
             let name: String = row.try_get("", "name")?;
             Ok(TrainerAlgset {
-                selected: selected_algsets
-                    .get(&name)
-                    .and_then(serde_json::Value::as_bool)
-                    .unwrap_or(true),
                 name,
                 groups: row.try_get::<Vec<String>>("", "groups")?,
             })
@@ -786,7 +780,6 @@ pub async fn load_all(db: &DatabaseConnection) -> Result<Vec<TrainerBundle>, Cat
     for trainer in trainers {
         let (selection_key, times_key) = trainer_storage_keys(&trainer);
         let trainer_id = trainer.trainer_id;
-        let selected_algsets = trainer.selected_algsets;
         let pre_rotations = json_string_vec(trainer.pre_rotations);
         let post_rotations = normalize_option_alias_text(
             json_string_vec(trainer.post_rotations),
@@ -804,14 +797,7 @@ pub async fn load_all(db: &DatabaseConnection) -> Result<Vec<TrainerBundle>, Cat
             .remove(&trainer_id)
             .unwrap_or_default()
             .into_iter()
-            .map(|(name, groups)| TrainerAlgset {
-                selected: selected_algsets
-                    .get(&name)
-                    .and_then(serde_json::Value::as_bool)
-                    .unwrap_or(true),
-                name,
-                groups,
-            })
+            .map(|(name, groups)| TrainerAlgset { name, groups })
             .collect();
         bundles.push(TrainerBundle {
             selection_key,

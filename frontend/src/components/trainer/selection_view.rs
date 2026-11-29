@@ -210,7 +210,8 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
             <PresetsPanel
                 trainer_id={bundle.trainer_id.clone()}
                 presets={props.presets.clone()}
-                selected_algsets={props.selected_algsets.clone()}
+                default_selected={crate::logic::selection::default_selected_cases(&bundle)}
+                default_selected_algsets={crate::logic::selection::default_selected_algsets(&bundle)}
                 on_use_preset={props.on_use_preset.clone()}
                 on_add_to_selection={props.on_add_preset_to_selection.clone()}
                 on_remove_from_selection={props.on_remove_preset_from_selection.clone()}
@@ -238,7 +239,7 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                             let enabled = props.selected_algsets
                                 .get(&algset.name)
                                 .copied()
-                                .unwrap_or(algset.selected);
+                                .unwrap_or(true);
                             let selected_count = case_ids.iter().filter(|id| props.selected.contains(id)).count();
                             let count = if enabled { selected_count.to_string() } else { "-".to_owned() };
                             let fully_selected = enabled
@@ -349,7 +350,7 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                                     props.selected_algsets
                                         .get(&algset.name)
                                         .copied()
-                                        .unwrap_or(algset.selected)
+                                        .unwrap_or(true)
                                 })
                                 .map(|algset| {
                                     let groups = bundle.groups.iter()

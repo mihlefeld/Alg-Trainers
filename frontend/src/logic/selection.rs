@@ -2,6 +2,38 @@ use crate::logic::search::case_matches_search;
 use crate::models::{AlgsetClickAction, SelectionPreset, TrainerBundle};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub fn default_selected_cases(bundle: &TrainerBundle) -> Vec<String> {
+    let known_cases = bundle
+        .cases
+        .iter()
+        .map(|case| case.case_id.as_str())
+        .collect::<BTreeSet<_>>();
+    let mut selected = Vec::new();
+    let mut seen = BTreeSet::new();
+    for case_id in bundle
+        .groups
+        .iter()
+        .flat_map(|group| group.cases.iter())
+        .chain(bundle.cases.iter().map(|case| &case.case_id))
+    {
+        if known_cases.contains(case_id.as_str()) && seen.insert(case_id.as_str()) {
+            selected.push(case_id.clone());
+            if selected.len() == 2 {
+                break;
+            }
+        }
+    }
+    selected
+}
+
+pub fn default_selected_algsets(bundle: &TrainerBundle) -> BTreeMap<String, bool> {
+    bundle
+        .algsets
+        .iter()
+        .map(|algset| (algset.name.clone(), true))
+        .collect()
+}
+
 pub fn algset_click_action(
     enabled: bool,
     selected_count: usize,
@@ -178,10 +210,7 @@ pub fn ordered_visible_case_ids(
     for group in &bundle.groups {
         let group_enabled = bundle.algsets.iter().any(|algset| {
             algset.groups.contains(&group.name)
-                && selected_algsets
-                    .get(&algset.name)
-                    .copied()
-                    .unwrap_or(algset.selected)
+                && selected_algsets.get(&algset.name).copied().unwrap_or(true)
         });
         if !group_enabled {
             continue;
@@ -231,10 +260,7 @@ pub fn compute_selection_metrics(
         .filter(|group| {
             bundle.algsets.iter().any(|algset| {
                 algset.groups.contains(&group.name)
-                    && selected_algsets
-                        .get(&algset.name)
-                        .copied()
-                        .unwrap_or(algset.selected)
+                    && selected_algsets.get(&algset.name).copied().unwrap_or(true)
             })
         })
         .flat_map(|group| group.cases.iter().cloned())
@@ -257,10 +283,7 @@ pub fn compute_selection_metrics(
         .filter(|group| {
             bundle.algsets.iter().any(|algset| {
                 algset.groups.contains(&group.name)
-                    && selected_algsets
-                        .get(&algset.name)
-                        .copied()
-                        .unwrap_or(algset.selected)
+                    && selected_algsets.get(&algset.name).copied().unwrap_or(true)
             })
         })
         .map(|group| group.cases.len())
@@ -381,12 +404,10 @@ mod tests {
                 TrainerAlgset {
                     name: "SetA".to_owned(),
                     groups: vec!["G1".to_owned()],
-                    selected: true,
                 },
                 TrainerAlgset {
                     name: "SetB".to_owned(),
                     groups: vec!["G2".to_owned()],
-                    selected: true,
                 },
             ],
             pre_rotations: Vec::new(),
@@ -400,6 +421,19 @@ mod tests {
             selection_key: "testSel".to_owned(),
             times_key: "testTimes".to_owned(),
         }
+    }
+
+    #[test]
+    fn defaults_select_first_two_display_order_cases_and_all_algsets() {
+        let bundle = sample_bundle();
+        assert_eq!(
+            default_selected_cases(&bundle),
+            vec!["1".to_owned(), "2".to_owned()]
+        );
+        assert_eq!(
+            default_selected_algsets(&bundle),
+            BTreeMap::from([("SetA".to_owned(), true), ("SetB".to_owned(), true)])
+        );
     }
 
     #[test]

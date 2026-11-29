@@ -16,7 +16,6 @@ pub struct Model {
     pub post_rotations: Json,
     pub pre_moves: Json,
     pub post_moves: Json,
-    pub selected_algsets: Json,
     pub max_algs_per_row: i32,
     pub include_name: bool,
     pub include_image: bool,
