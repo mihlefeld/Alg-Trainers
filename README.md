@@ -63,7 +63,10 @@ IP-aware rate limits.
   imported into PostgreSQL from the checked-in `static/` catalog on initial startup.
 - Browser state remains in IndexedDB under the existing trainer storage keys.
   A debounced, rate-limited sync engine sends dirty settings, selections,
-  presets, custom algorithms, and times to `/api/sync`.
+  presets, recap progress, custom algorithms, and times to `/api/sync`.
+  Recap progress is stored in a dedicated per-user and per-trainer database
+  table and becomes resumable after at least three completed algorithms from a
+  selection of more than ten.
   Hold down delay and base, timer, and scramble sizes stay on each device
   instead of syncing; they are still included in backups.
 - Trainers can save named text and diagram search queries in synced settings.

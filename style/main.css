@@ -221,6 +221,50 @@ dialog:focus {
     margin-left: auto;
 }
 
+.home-recap-banner {
+    width: min(80vw, 62em);
+    align-items: stretch;
+    gap: 0.2em;
+    margin-bottom: 0.4em;
+}
+
+.home-recap-jump,
+.home-recap-choice {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    flex-wrap: wrap;
+}
+
+.home-recap-jump-row,
+.home-recap-choice-row {
+    gap: 0.2em;
+    align-items: stretch;
+}
+
+.home-recap-jump,
+.home-recap-choice,
+.home-recap-choice-row > .home-recap-choice {
+    flex: 1;
+}
+
+.home-recap-jump {
+    border-color: var(--accent);
+}
+
+.home-recap-choices {
+    gap: 0.2em;
+    padding: 0.3em;
+    border: var(--borderWidth) solid var(--secondary);
+    border-radius: var(--borderRadius);
+    background: var(--background);
+}
+
+.home-recap-choice span,
+.home-recap-jump span {
+    opacity: 0.8;
+}
+
 .home-edit-button {
     position: relative;
 }

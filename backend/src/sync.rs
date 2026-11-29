@@ -10,11 +10,13 @@ use crate::{database::UserTx, entity};
 pub type SyncBundle = alg_trainers_shared::SyncBundle<Uuid, DateTime<Utc>>;
 pub type SettingsSync = alg_trainers_shared::SettingsSync<DateTime<Utc>>;
 pub type SelectionSync = alg_trainers_shared::SelectionSync<DateTime<Utc>>;
+pub type RecapProgressSync = alg_trainers_shared::RecapProgressSync<DateTime<Utc>>;
 pub type UserAlgSync = alg_trainers_shared::UserAlgSync<DateTime<Utc>>;
 pub type ResultSync = alg_trainers_shared::ResultSync<Uuid, DateTime<Utc>>;
 pub type ResultCursor = alg_trainers_shared::ResultCursor<Uuid, DateTime<Utc>>;
 
 const MAX_SELECTIONS: usize = 100;
+const MAX_RECAPS: usize = 100;
 const MAX_USER_ALGS: usize = 10_000;
 const MAX_RESULTS: usize = 10_000;
 const MAX_IDENTIFIER_LENGTH: usize = 256;
@@ -59,6 +61,9 @@ fn validate_bundle(bundle: &SyncBundle) -> Result<(), ValidationError> {
     if bundle.selections.len() > MAX_SELECTIONS {
         return Err(ValidationError::TooMany("selections"));
     }
+    if bundle.recaps.len() > MAX_RECAPS {
+        return Err(ValidationError::TooMany("recap progress"));
+    }
     if bundle.user_algs.len() > MAX_USER_ALGS {
         return Err(ValidationError::TooMany("custom algorithms"));
     }
@@ -71,6 +76,41 @@ fn validate_bundle(bundle: &SyncBundle) -> Result<(), ValidationError> {
     for selection in &bundle.selections {
         validate_identifier(&selection.trainer_id, "trainer_id")?;
         validate_json(&selection.selection_json, "selection")?;
+    }
+    for recap in &bundle.recaps {
+        validate_identifier(&recap.trainer_id, "trainer_id")?;
+        if let Some(progress) = &recap.progress {
+            for case_id in progress
+                .selected
+                .iter()
+                .chain(std::iter::once(&progress.current_case))
+                .chain(progress.remaining.iter())
+            {
+                validate_identifier(case_id, "case_id")?;
+            }
+            if progress.selected.len() > 10_000 || progress.remaining.len() > 10_000 {
+                return Err(ValidationError::TooMany("recap cases"));
+            }
+            let selected = progress
+                .selected
+                .iter()
+                .collect::<std::collections::HashSet<_>>();
+            let queue = std::iter::once(&progress.current_case)
+                .chain(progress.remaining.iter())
+                .collect::<std::collections::HashSet<_>>();
+            let completed = progress
+                .selected
+                .len()
+                .saturating_sub(progress.remaining.len() + 1);
+            if selected.len() != progress.selected.len()
+                || queue.len() != progress.remaining.len() + 1
+                || !queue.is_subset(&selected)
+                || progress.selected.len() <= 10
+                || completed < 3
+            {
+                return Err(ValidationError::InvalidField("recap progress"));
+            }
+        }
     }
     for alg in &bundle.user_algs {
         validate_identifier(&alg.trainer_id, "trainer_id")?;
@@ -121,7 +161,7 @@ pub async fn load_page(
         since.map(|ts| ts - chrono::Duration::seconds(SYNC_WATERMARK_OVERLAP_SECS));
     let is_first_page = cursor.is_none();
 
-    let (settings, selections, user_algs) = if is_first_page {
+    let (settings, selections, recaps, user_algs) = if is_first_page {
         let mut settings_query = entity::setting::Entity::find_by_id(user_id);
         if let Some(since) = effective_since {
             settings_query =
@@ -150,6 +190,30 @@ pub async fn load_page(
             })
             .collect();
 
+        let mut recap_query = entity::recap_progress::Entity::find()
+            .filter(entity::recap_progress::Column::UserId.eq(user_id));
+        if let Some(since) = effective_since {
+            recap_query =
+                recap_query.filter(entity::recap_progress::Column::ServerUpdatedAt.gte(since));
+        }
+        let recap_models = recap_query
+            .order_by_asc(entity::recap_progress::Column::TrainerId)
+            .all(db)
+            .await?;
+        let mut recaps = Vec::with_capacity(recap_models.len());
+        for model in recap_models {
+            let progress = model
+                .progress_json
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|error| DbErr::Custom(error.to_string()))?;
+            recaps.push(RecapProgressSync {
+                trainer_id: model.trainer_id,
+                progress,
+                updated_at: model.updated_at,
+            });
+        }
+
         let mut alg_query =
             entity::user_alg::Entity::find().filter(entity::user_alg::Column::UserId.eq(user_id));
         if let Some(since) = effective_since {
@@ -174,9 +238,9 @@ pub async fn load_page(
             })
             .collect();
 
-        (settings, selections, user_algs)
+        (settings, selections, recaps, user_algs)
     } else {
-        (None, Vec::new(), Vec::new())
+        (None, Vec::new(), Vec::new(), Vec::new())
     };
 
     let mut result_query =
@@ -228,6 +292,7 @@ pub async fn load_page(
     Ok(SyncBundle {
         settings,
         selections,
+        recaps,
         user_algs,
         results,
         next_results,
@@ -264,6 +329,11 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
         |s| s.trainer_id.clone(),
         |s| s.updated_at,
     );
+    let recaps = latest_by_key(
+        incoming.recaps,
+        |recap| recap.trainer_id.clone(),
+        |recap| recap.updated_at,
+    );
     let user_algs = latest_by_key(incoming.user_algs, |a| a.alg_id.clone(), |a| a.updated_at);
     let results = latest_by_key(incoming.results, |r| r.id, |r| r.updated_at);
 
@@ -285,6 +355,28 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
              WHERE user_selections.user_id = EXCLUDED.user_id
                AND user_selections.updated_at <= EXCLUDED.updated_at",
             vec![user_id.into(), selections.into()],
+        ))
+        .await?;
+    }
+
+    if !recaps.is_empty() {
+        let recaps =
+            serde_json::to_value(&recaps).map_err(|error| DbErr::Custom(error.to_string()))?;
+        db.execute(Statement::from_sql_and_values(
+            DatabaseBackend::Postgres,
+            "INSERT INTO recap_progress
+            (user_id, trainer_id, progress_json, updated_at, server_updated_at)
+         SELECT $1, source.trainer_id, source.progress, source.updated_at, NOW()
+         FROM jsonb_to_recordset($2::jsonb) AS source(
+            trainer_id text, progress jsonb, updated_at timestamptz
+         )
+         ON CONFLICT (user_id, trainer_id) DO UPDATE
+         SET progress_json = EXCLUDED.progress_json,
+             updated_at = EXCLUDED.updated_at,
+             server_updated_at = NOW()
+         WHERE recap_progress.user_id = EXCLUDED.user_id
+           AND recap_progress.updated_at <= EXCLUDED.updated_at",
+            vec![user_id.into(), recaps.into()],
         ))
         .await?;
     }

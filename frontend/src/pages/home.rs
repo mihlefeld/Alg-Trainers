@@ -1,11 +1,13 @@
 use crate::components::material_icon::MaterialIcon;
 use crate::components::trainer::SettingsDialog;
-use crate::logic::{home_layout, theme};
-use crate::models::{MeResponse, TrainerSummary};
+use crate::logic::{home_layout, recap, theme};
+use crate::models::{MeResponse, RecapProgress, TrainerSummary};
 use crate::services::api::{fetch_account_status, fetch_trainers, logout};
 use crate::services::pwa::isNavigatorOnline;
 use crate::services::settings::use_settings;
+use crate::services::storage::{load_recap_progress, save_recap_progress};
 use crate::Route;
+use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::DragEvent;
 use yew::prelude::*;
@@ -13,6 +15,14 @@ use yew_router::prelude::*;
 
 const SETTINGS_BUTTON: &str = "settings";
 const EDIT_BUTTON: &str = "edit";
+
+#[derive(Clone, PartialEq)]
+struct OngoingRecap {
+    trainer_id: String,
+    trainer_name: String,
+    selection_key: String,
+    progress: RecapProgress,
+}
 
 #[function_component(Home)]
 pub fn home() -> Html {
@@ -25,6 +35,8 @@ pub fn home() -> Html {
     let settings_open = use_state(|| false);
     let dragged_item = use_state(|| None::<String>);
     let drop_target = use_state(|| None::<String>);
+    let ongoing_recaps = use_state(Vec::<OngoingRecap>::new);
+    let recap_chooser_open = use_state(|| false);
     let settings = use_settings();
 
     {
@@ -46,6 +58,46 @@ pub fn home() -> Html {
                 offline.set(is_offline);
             });
             || ()
+        });
+    }
+
+    {
+        let trainers = (*trainers).clone();
+        let enabled = recap::save_enabled(&settings.settings);
+        let ongoing_recaps = ongoing_recaps.clone();
+        use_effect_with((trainers, enabled), move |(trainers, enabled)| {
+            let trainers = trainers.clone();
+            let enabled = *enabled;
+            let ongoing = ongoing_recaps.clone();
+            let initial_trainers = trainers.clone();
+            spawn_local(async move {
+                ongoing.set(load_ongoing_recaps(&initial_trainers, enabled).await);
+            });
+
+            let listener_trainers = trainers.clone();
+            let listener_ongoing = ongoing_recaps.clone();
+            let listener = Closure::<dyn FnMut()>::new(move || {
+                let trainers = listener_trainers.clone();
+                let ongoing = listener_ongoing.clone();
+                spawn_local(async move {
+                    ongoing.set(load_ongoing_recaps(&trainers, enabled).await);
+                });
+            });
+            let window = web_sys::window();
+            if let Some(window) = window.as_ref() {
+                let _ = window.add_event_listener_with_callback(
+                    "alg-trainers-sync",
+                    listener.as_ref().unchecked_ref(),
+                );
+            }
+            move || {
+                if let Some(window) = window {
+                    let _ = window.remove_event_listener_with_callback(
+                        "alg-trainers-sync",
+                        listener.as_ref().unchecked_ref(),
+                    );
+                }
+            }
         });
     }
 
@@ -113,6 +165,31 @@ pub fn home() -> Html {
         let settings_open = settings_open.clone();
         Callback::from(move |_| settings_open.set(false))
     };
+    let on_jump_back_in = {
+        let ongoing_recaps = (*ongoing_recaps).clone();
+        let recap_chooser_open = recap_chooser_open.clone();
+        Callback::from(move |_| {
+            if ongoing_recaps.len() == 1 {
+                open_recap(&ongoing_recaps[0].trainer_id);
+            } else {
+                recap_chooser_open.set(!*recap_chooser_open);
+            }
+        })
+    };
+    let on_discard_all = {
+        let ongoing_recaps = ongoing_recaps.clone();
+        let recap_chooser_open = recap_chooser_open.clone();
+        Callback::from(move |_| {
+            if !confirm_discard("Discard all saved recap progress?") {
+                return;
+            }
+            for item in ongoing_recaps.iter() {
+                save_recap_progress(&item.selection_key, None);
+            }
+            ongoing_recaps.set(Vec::new());
+            recap_chooser_open.set(false);
+        })
+    };
 
     html! {
         <main class="colFlex home-page">
@@ -149,6 +226,94 @@ pub fn home() -> Html {
                     </button>
                 </div>
             </div>
+
+            if !ongoing_recaps.is_empty() {
+                <div class="home-recap-banner colFlex">
+                    <div class="home-recap-jump-row rowFlex">
+                        <button
+                            class="abutton home-recap-jump"
+                            onclick={on_jump_back_in}
+                        >
+                            <b>{"Jump back in"}</b>
+                            if ongoing_recaps.len() == 1 {
+                                <span>
+                                    {format!(
+                                        "{} - {}/{}",
+                                        ongoing_recaps[0].trainer_id,
+                                        recap::completed(&ongoing_recaps[0].progress),
+                                        ongoing_recaps[0].progress.selected.len()
+                                    )}
+                                </span>
+                            } else {
+                                <span>{format!("{} recaps in progress", ongoing_recaps.len())}</span>
+                            }
+                        </button>
+                        if ongoing_recaps.len() == 1 {
+                            <button
+                                class="abutton iconButton compactButton"
+                                title="Discard saved recap"
+                                aria-label="Discard saved recap"
+                                onclick={{
+                                    let item = ongoing_recaps[0].clone();
+                                    let ongoing_recaps = ongoing_recaps.clone();
+                                    Callback::from(move |_| {
+                                        discard_recap(item.clone(), ongoing_recaps.clone());
+                                    })
+                                }}
+                            >
+                                <MaterialIcon name="delete" />
+                            </button>
+                        }
+                        if ongoing_recaps.len() > 1 {
+                            <button
+                                class="abutton iconButton compactButton"
+                                title="Discard all saved recaps"
+                                aria-label="Discard all saved recaps"
+                                onclick={on_discard_all}
+                            >
+                                <MaterialIcon name="delete_sweep" />
+                            </button>
+                        }
+                    </div>
+                    if *recap_chooser_open && ongoing_recaps.len() > 1 {
+                        <div class="home-recap-choices colFlex">
+                            { for ongoing_recaps.iter().cloned().map(|item| {
+                                let open_item = item.clone();
+                                let discard_item = item.clone();
+                                let ongoing_recaps = ongoing_recaps.clone();
+                                html! {
+                                    <div class="home-recap-choice-row rowFlex">
+                                        <button
+                                            class="abutton home-recap-choice"
+                                            onclick={Callback::from(move |_| open_recap(&open_item.trainer_id))}
+                                        >
+                                            <b>{item.trainer_name.clone()}</b>
+                                            <span>
+                                                {format!(
+                                                    "{}/{} recapped - {} left",
+                                                    recap::completed(&item.progress),
+                                                    item.progress.selected.len(),
+                                                    item.progress.remaining.len() + 1
+                                                )}
+                                            </span>
+                                        </button>
+                                        <button
+                                            class="abutton iconButton compactButton"
+                                            title={format!("Discard {} recap", item.trainer_name)}
+                                            aria-label={format!("Discard {} recap", item.trainer_name)}
+                                            onclick={Callback::from(move |_| {
+                                                discard_recap(discard_item.clone(), ongoing_recaps.clone());
+                                            })}
+                                        >
+                                            <MaterialIcon name="delete" />
+                                        </button>
+                                    </div>
+                                }
+                            }) }
+                        </div>
+                    }
+                </div>
+            }
 
             if *editing {
                 <div class="home-edit-help borderedContainer pad rowFlex center">
@@ -448,4 +613,60 @@ fn drag_value(event: &DragEvent) -> Option<String> {
         .data_transfer()
         .and_then(|transfer| transfer.get_data("text/plain").ok())
         .filter(|value| !value.is_empty())
+}
+
+async fn load_ongoing_recaps(trainers: &[TrainerSummary], enabled: bool) -> Vec<OngoingRecap> {
+    if !enabled {
+        return Vec::new();
+    }
+    let mut recaps = Vec::new();
+    for trainer in trainers {
+        if let Some(progress) = load_recap_progress(&trainer.selection_key).await {
+            if recap::is_eligible(&progress)
+                && recap::is_valid_for_selection(&progress, &progress.selected)
+            {
+                recaps.push(OngoingRecap {
+                    trainer_id: trainer.trainer_id.clone(),
+                    trainer_name: trainer.name.clone(),
+                    selection_key: trainer.selection_key.clone(),
+                    progress,
+                });
+            }
+        }
+    }
+    recaps.sort_by(|left, right| {
+        left.trainer_name
+            .cmp(&right.trainer_name)
+            .then_with(|| left.trainer_id.cmp(&right.trainer_id))
+    });
+    recaps
+}
+
+fn open_recap(trainer_id: &str) {
+    if let Some(window) = web_sys::window() {
+        let _ = window
+            .location()
+            .set_href(&format!("/trainer/{trainer_id}?recap"));
+    }
+}
+
+fn discard_recap(item: OngoingRecap, ongoing_recaps: UseStateHandle<Vec<OngoingRecap>>) {
+    if !confirm_discard(&format!(
+        "Discard saved recap progress for \"{}\"?",
+        item.trainer_name
+    )) {
+        return;
+    }
+    save_recap_progress(&item.selection_key, None);
+    ongoing_recaps.set(
+        ongoing_recaps
+            .iter()
+            .filter(|recap| recap.trainer_id != item.trainer_id)
+            .cloned()
+            .collect(),
+    );
+}
+
+fn confirm_discard(message: &str) -> bool {
+    web_sys::window().is_some_and(|window| window.confirm_with_message(message).unwrap_or(false))
 }

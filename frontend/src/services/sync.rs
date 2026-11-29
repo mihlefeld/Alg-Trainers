@@ -1,7 +1,7 @@
 use crate::logic::{algs, results};
 use crate::models::{
-    MeResponse, ResultSync, SelectionSync, SettingsSync, StoredResult, SyncBundle, TrainerSummary,
-    UserAlgState, UserAlgSync,
+    MeResponse, RecapProgressSync, ResultSync, SelectionSync, SettingsSync, StoredResult,
+    SyncBundle, TrainerSummary, UserAlgState, UserAlgSync,
 };
 use crate::services::api::save_cached_account;
 use crate::services::storage::{
@@ -404,6 +404,18 @@ async fn sync_once(force: bool) -> SyncOutcome {
                     updated_at: updated_at.clone(),
                 });
             }
+        } else if let Some(trainer) = trainers
+            .iter()
+            .find(|trainer| format!("{}Recap", trainer.selection_key) == *key)
+        {
+            let Ok(progress) = serde_json::from_str(value) else {
+                return SyncOutcome::DecodeError("local recap progress");
+            };
+            bundle.recaps.push(RecapProgressSync {
+                trainer_id: trainer.trainer_id.clone(),
+                progress,
+                updated_at: updated_at.clone(),
+            });
         } else if let Some(trainer) = trainers.iter().find(|trainer| {
             trainer.selection_key == *key
                 || format!("{}Presets", trainer.selection_key) == *key
@@ -498,6 +510,7 @@ async fn sync_once(force: bool) -> SyncOutcome {
     }
     let has_payload = bundle.settings.is_some()
         || !bundle.selections.is_empty()
+        || !bundle.recaps.is_empty()
         || !bundle.user_algs.is_empty()
         || !bundle.results.is_empty();
     if has_payload {
@@ -653,6 +666,21 @@ async fn pull_remote(account_id: &str) -> SyncOutcome {
             if !put_stored_if_clean(algset_key, algsets.to_string()).await {
                 all_clean = false;
             }
+        }
+    }
+    for recap in bundle.recaps {
+        let key = trainers
+            .iter()
+            .find(|trainer| trainer.trainer_id == recap.trainer_id)
+            .map(|trainer| format!("{}Recap", trainer.selection_key))
+            .unwrap_or_else(|| format!("{}SelectionRecap", recap.trainer_id));
+        if !put_stored_if_clean(
+            key,
+            serde_json::to_string(&recap.progress).unwrap_or_else(|_| "null".to_owned()),
+        )
+        .await
+        {
+            all_clean = false;
         }
     }
     let mut remote_algs = BTreeMap::<String, BTreeMap<String, Vec<UserAlgState>>>::new();

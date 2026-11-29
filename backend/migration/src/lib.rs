@@ -9,6 +9,7 @@ mod m20261127_000001_add_user_selections_and_sync_timestamps;
 mod m20261127_000002_wca_user_id_and_rls;
 mod m20261127_000003_tighten_rls_grants_and_indexes;
 mod m20261129_000001_remove_user_email;
+mod m20261129_000002_add_recap_progress;
 
 pub struct Migrator;
 
@@ -25,6 +26,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261127_000002_wca_user_id_and_rls::Migration),
             Box::new(m20261127_000003_tighten_rls_grants_and_indexes::Migration),
             Box::new(m20261129_000001_remove_user_email::Migration),
+            Box::new(m20261129_000002_add_recap_progress::Migration),
         ]
     }
 }

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## [0.9.0] - 2026-11-29
+
+### Added
+
+- Save recap progress across trainer visits and signed-in devices, with a
+  homepage "Jump back in" banner and chooser for multiple ongoing recaps.
+- Individual and bulk discard controls for saved recaps, with confirmation
+  before progress is removed.
+- A default-enabled "Save recap progress" setting. Recaps become resumable
+  after three completed algorithms when more than ten algorithms are selected.
+
+### Changed
+
+- Recap progress is reset when the trainer's selected algorithms change.
+
 ## [0.8.0] - 2026-11-29
 
 ### Changed

@@ -5,6 +5,7 @@ pub mod algset_source;
 pub mod case;
 pub mod group;
 pub mod group_assignment;
+pub mod recap_progress;
 pub mod result;
 pub mod scramble;
 pub mod setting;

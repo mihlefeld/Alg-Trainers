@@ -1,5 +1,5 @@
 use crate::logic::{algs, cube_schemes, results, theme};
-use crate::models::{SelectionPreset, StoredResult, TrainerCase, UserAlgState};
+use crate::models::{RecapProgress, SelectionPreset, StoredResult, TrainerCase, UserAlgState};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
@@ -568,6 +568,24 @@ pub fn save_selection_and_algsets(
             serde_json::to_string(&algsets).unwrap_or_else(|_| "{}".to_owned()),
         )
         .await;
+    });
+}
+
+pub async fn load_recap_progress(selection_key: &str) -> Option<RecapProgress> {
+    get_stored(&format!("{selection_key}Recap"))
+        .await
+        .and_then(|value| {
+            serde_json::from_str::<Option<RecapProgress>>(&value)
+                .ok()
+                .flatten()
+        })
+}
+
+pub fn save_recap_progress(selection_key: &str, progress: Option<RecapProgress>) {
+    let key = format!("{selection_key}Recap");
+    let value = serde_json::to_string(&progress).unwrap_or_else(|_| "null".to_owned());
+    spawn_local(async move {
+        put_stored(key, value).await;
     });
 }
 

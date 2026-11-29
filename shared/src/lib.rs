@@ -81,6 +81,8 @@ pub struct TrainerBundle {
 pub struct SyncBundle<Id = String, Ts = String> {
     pub settings: Option<SettingsSync<Ts>>,
     pub selections: Vec<SelectionSync<Ts>>,
+    #[serde(default)]
+    pub recaps: Vec<RecapProgressSync<Ts>>,
     pub user_algs: Vec<UserAlgSync<Ts>>,
     pub results: Vec<ResultSync<Id, Ts>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -94,6 +96,7 @@ impl<Id, Ts> Default for SyncBundle<Id, Ts> {
         Self {
             settings: None,
             selections: Vec::new(),
+            recaps: Vec::new(),
             user_algs: Vec::new(),
             results: Vec::new(),
             next_results: None,
@@ -113,6 +116,22 @@ pub struct SelectionSync<Ts = String> {
     pub trainer_id: String,
     #[serde(default)]
     pub selection_json: serde_json::Value,
+    pub updated_at: Ts,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecapProgress {
+    pub selected: Vec<String>,
+    pub current_case: String,
+    pub remaining: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct RecapProgressSync<Ts = String> {
+    pub trainer_id: String,
+    #[serde(default)]
+    pub progress: Option<RecapProgress>,
     pub updated_at: Ts,
 }
 

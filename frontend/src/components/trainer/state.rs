@@ -1,14 +1,15 @@
 use crate::components::modal::take_modal_history_pop;
 use crate::components::trainer::timer::{use_trainer_timer, TrainerTimer};
-use crate::logic::{algs, cube_schemes, results, scramble, search, selection, theme};
+use crate::logic::{algs, cube_schemes, recap, results, scramble, search, selection, theme};
 use crate::models::{
-    Dialog, DisplayAlg, Mode, SavedSearchQuery, SelectionPreset, StoredResult, TrainerBundle,
-    TrainerCase, UserAlgState,
+    Dialog, DisplayAlg, Mode, RecapProgress, SavedSearchQuery, SelectionPreset, StoredResult,
+    TrainerBundle, TrainerCase, UserAlgState,
 };
 use crate::services::settings::use_settings;
 use crate::services::storage::{
-    get_stored, load_custom_algs, put_stored, put_stored_results, randomAlgId, save_custom_algs,
-    save_presets, save_selected_cases, save_selection_and_algsets,
+    get_stored, load_custom_algs, load_recap_progress, put_stored, put_stored_results, randomAlgId,
+    save_custom_algs, save_presets, save_recap_progress, save_selected_cases,
+    save_selection_and_algsets,
 };
 use gloo_timers::callback::Timeout;
 use js_sys::Date;
@@ -123,6 +124,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     });
     let recap_remaining = use_state(Vec::<String>::new);
     let recap_active = use_state(|| false);
+    let recap_saved = use_state(|| None::<RecapProgress>);
     let active_case = use_state(|| None::<TrainerCase>);
     let mode = use_state(|| Mode::Select);
     let stored_results = use_state(Vec::<StoredResult>::new);
@@ -218,6 +220,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let bundle = bundle.clone();
         let recap_active = recap_active.clone();
         let recap_remaining = recap_remaining.clone();
+        let recap_saved = recap_saved.clone();
         let active_case = active_case.clone();
         let current_scramble = current_scramble.clone();
         use_effect_with(trainer_id.clone(), move |_| {
@@ -289,16 +292,42 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 if !loaded_algs.is_empty() {
                     custom_algs.set(loaded_algs);
                 }
+                let stored_recap = load_recap_progress(&selection_key).await;
+                let resumable_recap =
+                    recap::resume_progress(stored_recap, &loaded_selected, &settings);
+                recap_saved.set(resumable_recap.clone());
                 if let Some(window) = web_sys::window() {
                     let query = window.location().search().unwrap_or_default();
-                    let (case_id, remaining, active_recap) = scramble::pick_initial_case_for_query(
-                        &query,
-                        &loaded_selected,
-                        &loaded_results,
-                        &settings,
-                    );
-                    recap_remaining.set(remaining);
+                    let (case_id, remaining, active_recap) = if query == "?recap" {
+                        if let Some(progress) = resumable_recap {
+                            (Some(progress.current_case), progress.remaining, true)
+                        } else {
+                            scramble::pick_initial_case_for_query(
+                                &query,
+                                &loaded_selected,
+                                &loaded_results,
+                                &settings,
+                            )
+                        }
+                    } else {
+                        scramble::pick_initial_case_for_query(
+                            &query,
+                            &loaded_selected,
+                            &loaded_results,
+                            &settings,
+                        )
+                    };
+                    recap_remaining.set(remaining.clone());
                     recap_active.set(active_recap);
+                    if active_recap {
+                        if let Some(current_case) = case_id.as_ref().cloned() {
+                            recap_saved.set(Some(RecapProgress {
+                                selected: loaded_selected.clone(),
+                                current_case,
+                                remaining,
+                            }));
+                        }
+                    }
                     if let Some(case) = case_id
                         .and_then(|id| bundle.cases.iter().find(|case| case.case_id == id).cloned())
                     {
@@ -424,22 +453,47 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let active_case = active_case.clone();
         let current_scramble = current_scramble.clone();
         let bundle = bundle.clone();
+        let recap_saved = recap_saved.clone();
         use_effect_with((), move |_| {
             let set_from_location = Rc::new(move || {
                 if let Some(window) = web_sys::window() {
                     let state = window.location().search().unwrap_or_default();
                     let current_settings = settings_ref.borrow().clone();
                     if state == "?train" || state == "?recap" {
-                        let (case_id, remaining, is_recap) = scramble::pick_initial_case_for_query(
-                            &state,
-                            &selected,
-                            &stored_results,
-                            &current_settings,
-                        );
+                        let resumable_recap =
+                            recap::paused_progress((*recap_saved).clone(), &selected);
+                        let (case_id, remaining, is_recap) = if state == "?recap" {
+                            if let Some(progress) = resumable_recap {
+                                (Some(progress.current_case), progress.remaining, true)
+                            } else {
+                                scramble::pick_initial_case_for_query(
+                                    &state,
+                                    &selected,
+                                    &stored_results,
+                                    &current_settings,
+                                )
+                            }
+                        } else {
+                            scramble::pick_initial_case_for_query(
+                                &state,
+                                &selected,
+                                &stored_results,
+                                &current_settings,
+                            )
+                        };
                         mode.set(Mode::Practice);
                         theme::set_body_background("var(--backgroundDarker)");
-                        recap_remaining.set(remaining);
                         recap_active.set(is_recap);
+                        recap_remaining.set(remaining.clone());
+                        if is_recap {
+                            if let Some(current_case) = case_id.as_ref().cloned() {
+                                recap_saved.set(Some(RecapProgress {
+                                    selected: (*selected).clone(),
+                                    current_case,
+                                    remaining,
+                                }));
+                            }
+                        }
                         if let Some(case) = case_id.and_then(|id| {
                             bundle.cases.iter().find(|case| case.case_id == id).cloned()
                         }) {
@@ -496,19 +550,35 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let selected = selected.clone();
         let recap_remaining = recap_remaining.clone();
         let recap_active = recap_active.clone();
+        let recap_saved = recap_saved.clone();
         let active_case = active_case.clone();
         let current_scramble = current_scramble.clone();
         let stored_results = stored_results.clone();
         let settings = settings.clone();
         let bundle = bundle.clone();
+        let selection_key = selection_storage_key.clone();
         Callback::from(move |_| {
             if selected.is_empty() {
                 return;
             }
             let mut recap = (*recap_remaining).clone();
             let id = if *recap_active && !recap.is_empty() {
-                Some(recap.remove(scramble::random_index(recap.len())))
+                let current_case = recap.remove(scramble::random_index(recap.len()));
+                let progress = RecapProgress {
+                    selected: (*selected).clone(),
+                    current_case: current_case.clone(),
+                    remaining: recap.clone(),
+                };
+                recap_saved.set(Some(progress.clone()));
+                if recap::save_enabled(&settings) && recap::is_eligible(&progress) {
+                    save_recap_progress(&selection_key, Some(progress));
+                }
+                Some(current_case)
             } else {
+                if *recap_active {
+                    recap_saved.set(None);
+                    save_recap_progress(&selection_key, None);
+                }
                 recap_active.set(false);
                 scramble::weighted_case(&selected, &stored_results, &settings)
             };
@@ -574,13 +644,27 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let current_scramble = current_scramble.clone();
         let settings = settings.clone();
         let bundle = bundle.clone();
+        let recap_saved = recap_saved.clone();
         Callback::from(move |_| {
             if selected.is_empty() {
                 return;
             }
-            let (case_id, recap) = scramble::pick_recap_case(&selected);
-            recap_remaining.set(recap);
+            let saved = recap::paused_progress((*recap_saved).clone(), &selected);
+            let (case_id, recap) = if let Some(progress) = saved {
+                (Some(progress.current_case), progress.remaining)
+            } else {
+                recap_saved.set(None);
+                scramble::pick_recap_case(&selected)
+            };
+            recap_remaining.set(recap.clone());
             recap_active.set(true);
+            if let Some(current_case) = case_id.as_ref().cloned() {
+                recap_saved.set(Some(RecapProgress {
+                    selected: (*selected).clone(),
+                    current_case,
+                    remaining: recap,
+                }));
+            }
             if let Some(case) = case_id.and_then(|id| cases_by_id.get(&id).cloned()) {
                 current_scramble.set(scramble::make_scramble(
                     &case,
@@ -615,7 +699,6 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     };
 
     let on_switch_to_train = {
-        let recap_remaining = recap_remaining.clone();
         let recap_active = recap_active.clone();
         let selected = selected.clone();
         let stored_results = stored_results.clone();
@@ -625,7 +708,6 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let current_scramble = current_scramble.clone();
         let bundle = bundle.clone();
         Callback::from(move |_| {
-            recap_remaining.set(Vec::new());
             recap_active.set(false);
             if let Some(window) = web_sys::window() {
                 if let Ok(history) = window.history() {
@@ -667,23 +749,46 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         })
     };
 
+    let reset_recap = {
+        let recap_saved = recap_saved.clone();
+        let recap_remaining = recap_remaining.clone();
+        let recap_active = recap_active.clone();
+        let selection_key = selection_storage_key.clone();
+        Callback::from(move |_| {
+            recap_saved.set(None);
+            recap_remaining.set(Vec::new());
+            recap_active.set(false);
+            save_recap_progress(&selection_key, None);
+        })
+    };
+
     let on_toggle_case = {
         let selected = selected.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap.clone();
         Callback::from(move |case_id: String| {
             let next = selection::toggle_single_case(&selected, &case_id);
+            let changed = !recap::same_selection(&selected, &next);
             selected.set(next.clone());
             save_selected_cases(&selection_key, next);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 
     let on_toggle_case_group = {
         let selected = selected.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap.clone();
         Callback::from(move |case_ids: Vec<String>| {
             let next = selection::toggle_case_ids(&selected, &case_ids);
+            let changed = !recap::same_selection(&selected, &next);
             selected.set(next.clone());
             save_selected_cases(&selection_key, next);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 
@@ -691,12 +796,17 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let selected = selected.clone();
         let selected_algsets = selected_algsets.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap.clone();
         Callback::from(move |(name, group_case_ids): (String, Vec<String>)| {
             let (cases, algsets) =
                 selection::apply_algset_toggle(&selected, &selected_algsets, name, &group_case_ids);
+            let changed = !recap::same_selection(&selected, &cases);
             selected.set(cases.clone());
             selected_algsets.set(algsets.clone());
             save_selection_and_algsets(&selection_key, cases, algsets);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 
@@ -704,10 +814,15 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let selected = selected.clone();
         let selected_algsets = selected_algsets.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap.clone();
         Callback::from(move |preset: SelectionPreset| {
+            let changed = !recap::same_selection(&selected, &preset.sel_cases);
             selected.set(preset.sel_cases.clone());
             selected_algsets.set(preset.selected_alg_sets.clone());
             save_selection_and_algsets(&selection_key, preset.sel_cases, preset.selected_alg_sets);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 
@@ -715,12 +830,17 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let selected = selected.clone();
         let selected_algsets = selected_algsets.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap.clone();
         Callback::from(move |preset: SelectionPreset| {
             let (cases, algsets) =
                 selection::add_preset_cases(&selected, &selected_algsets, preset);
+            let changed = !recap::same_selection(&selected, &cases);
             selected.set(cases.clone());
             selected_algsets.set(algsets.clone());
             save_selection_and_algsets(&selection_key, cases, algsets);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 
@@ -728,12 +848,17 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let selected = selected.clone();
         let selected_algsets = selected_algsets.clone();
         let selection_key = selection_storage_key.clone();
+        let reset_recap = reset_recap;
         Callback::from(move |preset: SelectionPreset| {
             let (cases, algsets) =
                 selection::remove_preset_cases(&selected, &selected_algsets, preset);
+            let changed = !recap::same_selection(&selected, &cases);
             selected.set(cases.clone());
             selected_algsets.set(algsets.clone());
             save_selection_and_algsets(&selection_key, cases, algsets);
+            if changed {
+                reset_recap.emit(());
+            }
         })
     };
 

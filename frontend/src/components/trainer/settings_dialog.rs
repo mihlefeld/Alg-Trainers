@@ -22,8 +22,9 @@ pub struct SettingsDialogProps {
     pub home_page: bool,
 }
 
-const BEHAVIOR_TOGGLES: [(&str, &str); 5] = [
+const BEHAVIOR_TOGGLES: [(&str, &str); 6] = [
     ("enableHoldDelay", "Hold down delay"),
+    ("saveRecapProgress", "Save recap progress"),
     ("weightedChoice", "Weighted choice (# of Solves)"),
     ("weightedChoiceTime", "Weighted choice (Mean time)"),
     ("weightedChoiceStd", "Weighted choice (Standard deviation)"),
@@ -125,7 +126,11 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                         let checked = settings
                             .get(key)
                             .and_then(serde_json::Value::as_bool)
-                            .unwrap_or(key == "enableHoldDelay" || key == "weightedChoiceTime");
+                            .unwrap_or(
+                                key == "enableHoldDelay"
+                                    || key == "saveRecapProgress"
+                                    || key == "weightedChoiceTime",
+                            );
                         let next = settings.clone();
                         let on_update = on_update.clone();
                         html! {

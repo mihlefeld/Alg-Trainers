@@ -1,6 +1,6 @@
 pub use alg_trainers_shared::{
-    MeResponse, ResultSync, SelectionSync, SettingsSync, SyncBundle, TrainerBundle, TrainerCase,
-    TrainerSummary, UserAlgSync,
+    MeResponse, RecapProgress, RecapProgressSync, ResultSync, SelectionSync, SettingsSync,
+    SyncBundle, TrainerBundle, TrainerCase, TrainerSummary, UserAlgSync,
 };
 #[cfg(test)]
 pub use alg_trainers_shared::{TrainerAlg, TrainerAlgset, TrainerGroup};
