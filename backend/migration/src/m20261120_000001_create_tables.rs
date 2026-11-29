@@ -11,12 +11,6 @@ impl MigrationTrait for Migration {
                 .table(Users::Table)
                 .if_not_exists()
                 .col(ColumnDef::new(Users::Id).uuid().not_null().primary_key())
-                .col(
-                    ColumnDef::new(Users::Email)
-                        .string()
-                        .not_null()
-                        .unique_key(),
-                )
                 .col(ColumnDef::new(Users::WcaId).string())
                 .col(
                     ColumnDef::new(Users::CreatedAt)
@@ -205,7 +199,7 @@ macro_rules! table_enum {
     };
 }
 
-table_enum!(Users, "users", [Id, Email, WcaId, CreatedAt]);
+table_enum!(Users, "users", [Id, WcaId, CreatedAt]);
 table_enum!(Settings, "settings", [UserId, SettingsJson, UpdatedAt]);
 table_enum!(Trainers, "trainers", [TrainerId, Puzzle, Method, Name]);
 table_enum!(Cases, "cases", [TrainerId, CaseId, Name, CaseSetup]);

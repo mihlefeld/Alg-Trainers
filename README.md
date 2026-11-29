@@ -55,6 +55,8 @@ IP-aware rate limits.
 
 - Rocket serves the Yew WASM application and all authenticated APIs.
 - SeaORM migrations create and update the PostgreSQL schema.
+- WCA OAuth uses the public profile scope; the app stores WCA user IDs and WCA
+  IDs, not email addresses. The settings screen shows the internal user ID.
 - Docker Compose runs migrations and catalog initialization in a dedicated
   one-shot service so multiple web replicas do not perform startup DDL.
 - Trainer cases, groups, algsets, algorithms, scrambles, and SVG diagrams are

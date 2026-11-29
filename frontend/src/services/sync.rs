@@ -318,7 +318,9 @@ async fn sync_once(force: bool) -> SyncOutcome {
     if !me.authenticated {
         return SyncOutcome::Unauthenticated;
     }
-    let account_email = me.email.as_deref().unwrap_or("");
+    let Some(account_id) = me.user_id.as_deref() else {
+        return SyncOutcome::DecodeError("account status");
+    };
     let push_started_ms = Date::now();
     let push_started_iso = Date::new(&JsValue::from_f64(push_started_ms))
         .to_iso_string()
@@ -342,7 +344,7 @@ async fn sync_once(force: bool) -> SyncOutcome {
     };
     if dirty.is_empty() {
         if !normalize_legacy_results_in_storage().await {
-            let outcome = pull_remote(account_email).await;
+            let outcome = pull_remote(account_id).await;
             if outcome == SyncOutcome::Synced {
                 record_sync_completed();
             }
@@ -360,7 +362,7 @@ async fn sync_once(force: bool) -> SyncOutcome {
         };
         dirty = refreshed;
         if dirty.is_empty() {
-            let outcome = pull_remote(account_email).await;
+            let outcome = pull_remote(account_id).await;
             if outcome == SyncOutcome::Synced {
                 record_sync_completed();
             }
@@ -384,7 +386,7 @@ async fn sync_once(force: bool) -> SyncOutcome {
     let Ok(data) = serde_wasm_bindgen::from_value::<BTreeMap<String, String>>(data_value) else {
         return SyncOutcome::StorageError("decode local data");
     };
-    let mut cursor_state = load_sync_cursor(account_email).await;
+    let mut cursor_state = load_sync_cursor(account_id).await;
     let mut bundle = SyncBundle::default();
     let mut pushed_selection_trainers = BTreeSet::new();
     for key in dirty.keys() {
@@ -523,7 +525,7 @@ async fn sync_once(force: bool) -> SyncOutcome {
             let _ = JsFuture::from(promise).await;
         }
     }
-    let outcome = pull_remote(account_email).await;
+    let outcome = pull_remote(account_id).await;
     if outcome == SyncOutcome::Synced {
         record_sync_completed();
     }
@@ -556,8 +558,8 @@ async fn normalize_legacy_results_in_storage() -> bool {
     changed
 }
 
-async fn pull_remote(account_email: &str) -> SyncOutcome {
-    let mut cursor_state = load_sync_cursor(account_email).await;
+async fn pull_remote(account_id: &str) -> SyncOutcome {
+    let mut cursor_state = load_sync_cursor(account_id).await;
     let since = cursor_state.pull_cursor.clone();
     let trainers = match Request::get("/api/trainers").send().await {
         Ok(response) if response.ok() => match response.json::<Vec<TrainerSummary>>().await {

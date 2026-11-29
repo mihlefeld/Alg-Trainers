@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [0.8.0] - 2026-11-29
+
+### Changed
+
+- Authentication no longer requests or stores email addresses. Signed-in users
+  are identified by WCA ID, with the internal user ID shown in Account settings.
+
 ## [0.7.1] - 2026-11-29
 
 ### Changed

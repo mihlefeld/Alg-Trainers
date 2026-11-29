@@ -6,9 +6,8 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: Uuid,
     #[sea_orm(unique)]
-    pub email: String,
-    #[sea_orm(unique)]
     pub wca_user_id: Option<i64>,
+    #[sea_orm(unique)]
     pub wca_id: Option<String>,
     pub created_at: DateTimeUtc,
 }

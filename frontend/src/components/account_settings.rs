@@ -180,9 +180,9 @@ pub fn account_settings() -> Html {
         <SettingsSection title="Account" class="accountDetails" open=true>
             <div class="colFlex accountSection">
                 if account.authenticated {
-                    <div class="settingsEntry accountIdentity">
+                    <div class="settingsEntry">
                         <b>{account.wca_id.as_deref().unwrap_or("WCA user")}</b>
-                        <span>{account.email.as_deref().unwrap_or("")}</span>
+                        <button class="abutton" disabled={*offline} onclick={on_logout}>{"Sign out"}</button>
                     </div>
                     if *offline {
                         <div class="settingsEntry">
@@ -214,10 +214,6 @@ pub fn account_settings() -> Html {
                                 "Look for updates"
                             }}
                         </button>
-                    </div>
-                    <div class="settingsEntry">
-                        <div></div>
-                        <button class="abutton" disabled={*offline} onclick={on_logout}>{"Sign out"}</button>
                     </div>
                 } else {
                     <div class="settingsEntry accountLogin">

@@ -124,9 +124,9 @@ pub fn home() -> Html {
                     if me.authenticated {
                         <span class="borderedContainer pad">
                             {if *offline {
-                                format!("Signed in as {} (offline)", me.email.as_deref().unwrap_or("WCA user"))
+                                format!("Signed in as {} (offline)", me.wca_id.as_deref().unwrap_or("WCA user"))
                             } else {
-                                format!("Signed in as {}", me.email.as_deref().unwrap_or("WCA user"))
+                                format!("Signed in as {}", me.wca_id.as_deref().unwrap_or("WCA user"))
                             }}
                         </span>
                         if !*offline {

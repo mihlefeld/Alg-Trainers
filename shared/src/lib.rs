@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct MeResponse {
     pub authenticated: bool,
-    pub email: Option<String>,
+    #[serde(default)]
+    pub user_id: Option<String>,
     pub wca_id: Option<String>,
 }
 
@@ -152,11 +153,14 @@ mod tests {
     fn me_response_uses_camel_case() {
         let value = serde_json::to_value(MeResponse {
             authenticated: true,
-            email: Some("user@example.com".to_owned()),
+            user_id: Some("f47ac10b-58cc-4372-a567-0e02b2c3d479".to_owned()),
             wca_id: Some("2020TEST01".to_owned()),
         })
         .expect("serialize MeResponse");
+        assert_eq!(value["userId"], "f47ac10b-58cc-4372-a567-0e02b2c3d479");
         assert_eq!(value["wcaId"], "2020TEST01");
+        assert!(value.get("user_id").is_none());
         assert!(value.get("wca_id").is_none());
+        assert!(value.get("email").is_none());
     }
 }

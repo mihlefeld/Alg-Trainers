@@ -133,8 +133,7 @@ struct WcaTokenResponse {
 
 #[derive(Deserialize)]
 struct WcaUser {
-    id: Option<i64>,
-    email: Option<String>,
+    id: i64,
     wca_id: Option<String>,
 }
 
@@ -145,7 +144,6 @@ struct WcaMeEnvelope {
 
 struct AuthenticatedUser {
     id: UserId,
-    email: String,
     wca_id: Option<String>,
 }
 
@@ -161,15 +159,12 @@ async fn resolve_session_user(
     else {
         return Ok(None);
     };
-    let user = if let Ok(user_id) = Uuid::parse_str(&raw) {
-        entity::user::Entity::find_by_id(user_id).one(db).await?
-    } else {
-        // Legacy fallback for pre-migration cookies that stored email.
-        find_user_by_email(db, &raw).await?
+    let Ok(user_id) = Uuid::parse_str(&raw) else {
+        return Ok(None);
     };
+    let user = entity::user::Entity::find_by_id(user_id).one(db).await?;
     Ok(user.map(|model| AuthenticatedUser {
         id: UserId(model.id),
-        email: model.email,
         wca_id: model.wca_id,
     }))
 }
@@ -208,12 +203,12 @@ impl<'r> FromRequest<'r> for AuthenticatedUser {
     }
 }
 
-async fn find_user_by_email(
+async fn find_user_by_wca_id(
     db: &DatabaseConnection,
-    email: &str,
+    wca_id: &str,
 ) -> Result<Option<entity::user::Model>, DbErr> {
     entity::user::Entity::find()
-        .filter(entity::user::Column::Email.eq(email))
+        .filter(entity::user::Column::WcaId.eq(wca_id))
         .one(db)
         .await
 }
@@ -254,14 +249,14 @@ fn secure_cookie_required(redirect_url: &str, configured: Option<&str>) -> bool 
 
 #[rocket::get("/api/me")]
 async fn me(user: OptionalUser, _rate_limit: ApiRateLimit) -> PrivateMe {
-    let (email, wca_id) = match user.0 {
-        Some(user) => (Some(user.email), user.wca_id),
+    let (user_id, wca_id) = match user.0 {
+        Some(user) => (Some(user.id.0.to_string()), user.wca_id),
         None => (None, None),
     };
     PrivateMe(
         Json(MeResponse {
-            authenticated: email.is_some(),
-            email,
+            authenticated: user_id.is_some(),
+            user_id,
             wca_id,
         }),
         Header::new("Cache-Control", "no-store"),
@@ -286,7 +281,7 @@ fn wca_login(
         state.wca_base,
         urlencoding::encode(&state.wca_client_id),
         urlencoding::encode(&state.wca_redirect_url),
-        urlencoding::encode("public email"),
+        urlencoding::encode("public"),
         urlencoding::encode(&state_value),
     );
     Redirect::to(url)
@@ -342,62 +337,29 @@ async fn wca_callback(
         .await
         .map_err(|_| Status::BadGateway)?;
 
-    let email = envelope.me.email.ok_or(Status::Unauthorized)?;
     let wca_user_id = envelope.me.id;
     let wca_id = envelope.me.wca_id;
-    let existing_user = match wca_user_id {
-        Some(id) => match find_user_by_wca_user_id(&app_state.db, id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "failed to look up WCA user by id");
-                Status::InternalServerError
-            })? {
-            Some(user) => Some(user),
-            None => find_user_by_email(&app_state.db, &email)
+    let existing_user = match find_user_by_wca_user_id(&app_state.db, wca_user_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "failed to look up WCA user by id");
+            Status::InternalServerError
+        })? {
+        Some(user) => Some(user),
+        None => match wca_id.as_deref() {
+            Some(wca_id) => find_user_by_wca_id(&app_state.db, wca_id)
                 .await
                 .map_err(|error| {
-                    tracing::error!(%error, "failed to look up WCA user by email");
+                    tracing::error!(%error, "failed to look up WCA user by WCA ID");
                     Status::InternalServerError
-                })?
-                // Only link by email for legacy rows that have not yet been bound to a WCA user ID.
-                .filter(|user| user.wca_user_id.is_none()),
+                })?,
+            None => None,
         },
-        None => find_user_by_email(&app_state.db, &email)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "failed to look up WCA user by email");
-                Status::InternalServerError
-            })?,
     };
     let user_id = if let Some(user) = existing_user {
         let user_id = user.id;
-        let email_changed = user.email != email;
-        if email_changed {
-            if let Some(conflicting) =
-                find_user_by_email(&app_state.db, &email)
-                    .await
-                    .map_err(|error| {
-                        tracing::error!(%error, "failed to check WCA email uniqueness");
-                        Status::InternalServerError
-                    })?
-            {
-                if conflicting.id != user_id {
-                    tracing::warn!(
-                        user_id = %user_id,
-                        conflicting_user_id = %conflicting.id,
-                        "WCA email change conflicts with another account"
-                    );
-                    return Err(Status::Conflict);
-                }
-            }
-        }
         let mut active: entity::user::ActiveModel = user.into();
-        if email_changed {
-            active.email = Set(email);
-        }
-        if let Some(id) = wca_user_id {
-            active.wca_user_id = Set(Some(id));
-        }
+        active.wca_user_id = Set(Some(wca_user_id));
         active.wca_id = Set(wca_id);
         active.update(&app_state.db).await.map_err(|error| {
             tracing::error!(%error, "failed to update WCA user");
@@ -405,22 +367,10 @@ async fn wca_callback(
         })?;
         user_id
     } else {
-        if find_user_by_email(&app_state.db, &email)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "failed to check WCA email availability");
-                Status::InternalServerError
-            })?
-            .is_some()
-        {
-            tracing::warn!("WCA login email already belongs to another WCA user ID");
-            return Err(Status::Conflict);
-        }
         let user_id = Uuid::new_v4();
         entity::user::ActiveModel {
             id: Set(user_id),
-            email: Set(email),
-            wca_user_id: Set(wca_user_id),
+            wca_user_id: Set(Some(wca_user_id)),
             wca_id: Set(wca_id),
             created_at: Set(Utc::now()),
         }
@@ -811,11 +761,13 @@ mod tests {
     fn me_response_serializes_wca_id_as_camel_case() {
         let value = serde_json::to_value(MeResponse {
             authenticated: true,
-            email: Some("user@example.com".to_owned()),
+            user_id: Some("f47ac10b-58cc-4372-a567-0e02b2c3d479".to_owned()),
             wca_id: Some("2020TEST01".to_owned()),
         })
         .expect("serialize MeResponse");
+        assert_eq!(value["userId"], "f47ac10b-58cc-4372-a567-0e02b2c3d479");
         assert_eq!(value["wcaId"], "2020TEST01");
         assert!(value.get("wca_id").is_none());
+        assert!(value.get("email").is_none());
     }
 }
