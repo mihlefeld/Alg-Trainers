@@ -21,6 +21,8 @@
     "U2'"
   ],
   "maxAlgsPerRow": 12,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "ollSelection",
   "timesArrayKey": "ollTimesArray"
 }

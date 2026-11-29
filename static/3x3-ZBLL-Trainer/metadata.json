@@ -19,6 +19,8 @@
     "U2"
   ],
   "maxAlgsPerRow": 6,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "3x3zbllselection",
   "timesArrayKey": "3x3zbllTimes"
 }

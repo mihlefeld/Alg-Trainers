@@ -38,6 +38,8 @@
     "U2"
   ],
   "maxAlgsPerRow": 6,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "2x2tegSelection",
   "timesArrayKey": "2x2tegTimes"
 }

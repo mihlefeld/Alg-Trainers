@@ -591,6 +591,8 @@ pub fn home() -> Html {
                     settings={(*settings.settings).clone()}
                     settings_ready={settings.ready}
                     selection_key=""
+                    include_name=true
+                    include_image=true
                     home_page=true
                     on_update_settings={settings.update.clone()}
                     on_close={on_close_settings}

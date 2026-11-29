@@ -43,6 +43,8 @@
     "0,0"
   ],
   "maxAlgsPerRow": 8,
+  "includeName": true,
+  "includeImage": true,
   "selectionArrayKey": "sq1oblSelection",
   "timesArrayKey": "sq1oblTimesArray"
 }

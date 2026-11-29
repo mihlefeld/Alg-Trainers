@@ -51,6 +51,8 @@ pub struct SelectionPreset {
     pub sel_cases: Vec<String>,
     #[serde(default)]
     pub selected_alg_sets: BTreeMap<String, bool>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub deleted: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -75,6 +77,10 @@ pub struct SavedSearchQueries {
 
 fn default_true() -> bool {
     true
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
 }
 
 #[derive(Clone, Copy, PartialEq)]

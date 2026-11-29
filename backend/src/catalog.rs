@@ -28,10 +28,26 @@ struct TrainerMetadata {
     post_moves: Vec<String>,
     #[serde(default = "default_max_algs_per_row")]
     max_algs_per_row: i32,
+    #[serde(default)]
+    include_name: bool,
+    #[serde(default = "default_include_image")]
+    include_image: bool,
 }
 
 fn default_max_algs_per_row() -> i32 {
     8
+}
+
+fn default_include_image() -> bool {
+    true
+}
+
+fn valid_visibility(include_name: bool, include_image: bool) -> (bool, bool) {
+    if include_name || include_image {
+        (include_name, include_image)
+    } else {
+        (true, false)
+    }
 }
 
 fn read_trainer_metadata(root: &Path, trainer_id: &str) -> Option<TrainerMetadata> {
@@ -70,6 +86,10 @@ async fn update_catalog_metadata(
                 .as_ref()
                 .map(|value| value.max_algs_per_row)
                 .unwrap_or(8);
+            let (include_name, include_image) = metadata
+                .as_ref()
+                .map(|value| valid_visibility(value.include_name, value.include_image))
+                .unwrap_or((false, true));
             let pre_rotations = metadata
                 .as_ref()
                 .map(|value| value.pre_rotations.clone())
@@ -107,8 +127,10 @@ async fn update_catalog_metadata(
                      post_moves = $5,
                      selection_key = $6,
                      times_key = $7,
-                     u_move_cycles = $8
-                 WHERE trainer_id = $9",
+                     u_move_cycles = $8,
+                     include_name = $9,
+                     include_image = $10
+                 WHERE trainer_id = $11",
                 vec![
                     max_algs_per_row.into(),
                     serde_json::to_value(pre_rotations)?.into(),
@@ -118,6 +140,8 @@ async fn update_catalog_metadata(
                     selection_key.into(),
                     times_key.into(),
                     serde_json::to_value(u_move_cycles)?.into(),
+                    include_name.into(),
+                    include_image.into(),
                     entry.location.into(),
                 ],
             )
@@ -219,6 +243,10 @@ async fn seed_trainer(
         .as_ref()
         .map(|value| value.max_algs_per_row)
         .unwrap_or(8);
+    let (include_name, include_image) = metadata
+        .as_ref()
+        .map(|value| valid_visibility(value.include_name, value.include_image))
+        .unwrap_or((false, true));
     let pre_rotations = metadata
         .as_ref()
         .map(|value| value.pre_rotations.clone())
@@ -249,14 +277,15 @@ async fn seed_trainer(
 
     execute(
         db,
-        "INSERT INTO trainers (trainer_id, puzzle, method, name, \"order\", icon_path, title, pre_rotations, post_rotations, pre_moves, post_moves, selected_algsets, max_algs_per_row, selection_key, times_key, u_move_cycles)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        "INSERT INTO trainers (trainer_id, puzzle, method, name, \"order\", icon_path, title, pre_rotations, post_rotations, pre_moves, post_moves, selected_algsets, max_algs_per_row, selection_key, times_key, u_move_cycles, include_name, include_image)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
          ON CONFLICT (trainer_id) DO UPDATE SET puzzle=EXCLUDED.puzzle, method=EXCLUDED.method,
          name=EXCLUDED.name, \"order\"=EXCLUDED.\"order\", icon_path=EXCLUDED.icon_path, title=EXCLUDED.title,
          pre_rotations=EXCLUDED.pre_rotations, post_rotations=EXCLUDED.post_rotations,
          pre_moves=EXCLUDED.pre_moves, post_moves=EXCLUDED.post_moves, selected_algsets=EXCLUDED.selected_algsets,
          max_algs_per_row=EXCLUDED.max_algs_per_row, selection_key=EXCLUDED.selection_key,
-         times_key=EXCLUDED.times_key, u_move_cycles=EXCLUDED.u_move_cycles",
+         times_key=EXCLUDED.times_key, u_move_cycles=EXCLUDED.u_move_cycles,
+         include_name=EXCLUDED.include_name, include_image=EXCLUDED.include_image",
         vec![
             entry.location.clone().into(),
             puzzle.into(),
@@ -274,6 +303,8 @@ async fn seed_trainer(
             selection_key.into(),
             times_key.into(),
             serde_json::to_value(u_move_cycles)?.into(),
+            include_name.into(),
+            include_image.into(),
         ],
     )
     .await?;
@@ -634,6 +665,8 @@ pub async fn load(
         pre_moves,
         post_moves,
         max_algs_per_row: trainer.max_algs_per_row,
+        include_name: trainer.include_name,
+        include_image: trainer.include_image,
         u_move_cycles,
     };
     transaction.commit().await?;
@@ -794,6 +827,8 @@ pub async fn load_all(db: &DatabaseConnection) -> Result<Vec<TrainerBundle>, Cat
             pre_moves,
             post_moves,
             max_algs_per_row: trainer.max_algs_per_row,
+            include_name: trainer.include_name,
+            include_image: trainer.include_image,
             u_move_cycles,
             trainer_id,
         });
@@ -829,5 +864,19 @@ mod tests {
             metadata.selection_array_key.as_deref(),
             Some("2x2egSelection")
         );
+        assert!(!metadata.include_name);
+        assert!(metadata.include_image);
+
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../static/Sq1-PBL-Trainer/metadata.json");
+        let metadata: TrainerMetadata = read_json(path).expect("PBL metadata");
+        assert!(metadata.include_name);
+        assert!(!metadata.include_image);
+
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../static/3x3-BLD-UF-Trainer/metadata.json");
+        let metadata: TrainerMetadata = read_json(path).expect("BLD metadata");
+        assert!(metadata.include_name);
+        assert!(!metadata.include_image);
     }
 }

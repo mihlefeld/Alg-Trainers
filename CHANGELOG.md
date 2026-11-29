@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## [0.10.0] - 2026-11-29
+
+### Added
+
+- Per-trainer controls for showing or hiding case names and case images, with
+  catalog-provided defaults and protection against hiding both at once.
+- Editing and removal controls for the virtual "Default" selection preset.
+  It remains unsaved until changed, and its removal is remembered across
+  devices.
+
+### Changed
+
+- Renamed the trainer's "Scramble options" settings section to "Per-trainer
+  options". It now groups case visibility with local scramble overrides.
+
 ## [0.9.0] - 2026-11-29
 
 ### Added

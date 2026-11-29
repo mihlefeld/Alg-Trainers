@@ -7,3 +7,4 @@ pub mod scramble;
 pub mod search;
 pub mod selection;
 pub mod theme;
+pub mod trainer_options;

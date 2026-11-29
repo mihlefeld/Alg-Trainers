@@ -4,6 +4,7 @@ use crate::components::trainer::presets_panel::PresetsPanel;
 use crate::components::trainer::search_panel::SearchPanel;
 use crate::logic::search::case_matches_search;
 use crate::logic::selection::compute_selection_metrics;
+use crate::logic::trainer_options::case_visibility;
 use crate::models::{Dialog, SavedSearchQuery, SelectionPreset, TrainerBundle, TrainerCase};
 use crate::Route;
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,6 +18,7 @@ struct CaseCardProps {
     case: TrainerCase,
     selected: bool,
     include_name: bool,
+    include_image: bool,
     cube_colors: Rc<BTreeMap<String, String>>,
     probability: Option<f64>,
     on_toggle: Callback<String>,
@@ -52,10 +54,12 @@ fn case_card(props: &CaseCardProps) -> Html {
             if props.include_name {
                 <span class="caseSpan">{&case.name}</span>
             }
-            if let Some(svg) = case.image_svg.as_ref() {
-                <CaseImage svg={svg.clone()} colors={props.cube_colors.clone()} class="caseImage" />
-            } else {
-                <img class="caseImage" src="" />
+            if props.include_image {
+                if let Some(svg) = case.image_svg.as_ref() {
+                    <CaseImage svg={svg.clone()} colors={props.cube_colors.clone()} class="caseImage" />
+                } else {
+                    <img class="caseImage" src="" alt="" />
+                }
             }
             if let Some(prob) = props.probability {
                 <span class="caseProbability">{format!("{:.1}%", prob * 100.0)}</span>
@@ -125,9 +129,12 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
         .get("showProbabilities")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
-    let include_name = bundle.title.contains("PLL")
-        || bundle.title.contains("BLD")
-        || bundle.title.contains("Square-1");
+    let (include_name, include_image) = case_visibility(
+        &props.settings,
+        &bundle.selection_key,
+        bundle.include_name,
+        bundle.include_image,
+    );
     let compact_group_layout = props
         .settings
         .get("compactCaseGroupLayout")
@@ -416,6 +423,7 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                                                                             case={case.clone()}
                                                                             selected={props.selected.contains(&case.case_id)}
                                                                             {include_name}
+                                                                            {include_image}
                                                                             cube_colors={props.cube_colors.clone()}
                                                                             {probability}
                                                                             on_toggle={props.on_toggle_case.clone()}

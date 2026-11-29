@@ -8,7 +8,6 @@ use yew_router::prelude::*;
 #[derive(Properties, PartialEq)]
 struct PresetRowProps {
     name: AttrValue,
-    readonly: bool,
     on_add: Callback<()>,
     on_remove: Callback<()>,
     on_delete: Callback<()>,
@@ -46,21 +45,20 @@ fn preset_row(props: &PresetRowProps) -> Html {
             <div class="plusMinus presetActions">
                 <button
                     class="abutton"
-                    aria-label={(!props.readonly).then(|| format!("Add {name} to selection"))}
+                    aria-label={format!("Add {name} to selection")}
                     onclick={on_add}
                 >
                     {"+"}
                 </button>
                 <button
                     class="abutton"
-                    disabled={props.readonly}
-                    aria-label={(!props.readonly).then(|| format!("Remove {name} from selection"))}
+                    aria-label={format!("Remove {name} from selection")}
                     onclick={on_remove}
                 >
                     {"-"}
                 </button>
-                <button class="abutton" disabled={props.readonly} onclick={on_delete}>{"Del"}</button>
-                <button class="abutton" disabled={props.readonly} onclick={on_update}>{"Set"}</button>
+                <button class="abutton" onclick={on_delete}>{"Del"}</button>
+                <button class="abutton" onclick={on_update}>{"Set"}</button>
                 <button class="abutton" onclick={on_use}>{"Use"}</button>
             </div>
         </div>
@@ -100,30 +98,45 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
     let default_preset = SelectionPreset {
         sel_cases: vec!["1".to_owned(), "2".to_owned()],
         selected_alg_sets: props.selected_algsets.clone(),
+        deleted: false,
     };
+    let show_default = props
+        .presets
+        .get("Default")
+        .map(|preset| !preset.deleted)
+        .unwrap_or(true);
 
     html! {
         <div class="borderedContainer colFlex pad center" style="background-color: var(--backgroundDarker);">
             <div id="presetsSettings" class="colFlex" style="width:fit-content; max-width:100%;">
-                if !props.presets.contains_key("Default") {
+                if show_default && !props.presets.contains_key("Default") {
                     <PresetRow
                         name="Default"
-                        readonly=true
                         on_add={{
                             let cb = props.on_add_to_selection.clone();
                             let preset = default_preset.clone();
                             Callback::from(move |_| cb.emit(preset.clone()))
                         }}
-                        on_remove={Callback::noop()}
-                        on_delete={Callback::noop()}
-                        on_update={Callback::noop()}
+                        on_remove={{
+                            let cb = props.on_remove_from_selection.clone();
+                            let preset = default_preset.clone();
+                            Callback::from(move |_| cb.emit(preset.clone()))
+                        }}
+                        on_delete={{
+                            let cb = props.on_delete_preset.clone();
+                            Callback::from(move |_| cb.emit("Default".to_owned()))
+                        }}
+                        on_update={{
+                            let cb = props.on_update_preset.clone();
+                            Callback::from(move |_| cb.emit("Default".to_owned()))
+                        }}
                         on_use={{
                             let cb = props.on_use_preset.clone();
                             Callback::from(move |_| cb.emit(default_preset.clone()))
                         }}
                     />
                 }
-                { for props.presets.iter().map(|(name, preset)| {
+                { for props.presets.iter().filter(|(_, preset)| !preset.deleted).map(|(name, preset)| {
                     let on_use = props.on_use_preset.clone();
                     let on_add = props.on_add_to_selection.clone();
                     let on_remove = props.on_remove_from_selection.clone();
@@ -137,7 +150,6 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
                     html! {
                         <PresetRow
                             name={name.clone()}
-                            readonly=false
                             on_add={Callback::from(move |_| on_add.emit(preset_add.clone()))}
                             on_remove={Callback::from(move |_| on_remove.emit(preset_remove.clone()))}
                             on_delete={Callback::from(move |_| on_delete.emit(name_del.clone()))}

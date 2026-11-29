@@ -17,6 +17,8 @@
     "U'"
   ],
   "maxAlgsPerRow": 6,
+  "includeName": true,
+  "includeImage": true,
   "selectionArrayKey": "ftoTCPSelection",
   "timesArrayKey": "ftoTCPTimesArray"
 }

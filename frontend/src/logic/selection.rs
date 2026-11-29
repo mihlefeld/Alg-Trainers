@@ -109,6 +109,25 @@ pub fn remove_preset_cases(
     (cases, algsets)
 }
 
+pub fn delete_preset(
+    presets: &BTreeMap<String, SelectionPreset>,
+    name: &str,
+) -> BTreeMap<String, SelectionPreset> {
+    let mut next = presets.clone();
+    if name == "Default" {
+        next.insert(
+            name.to_owned(),
+            SelectionPreset {
+                deleted: true,
+                ..Default::default()
+            },
+        );
+    } else {
+        next.remove(name);
+    }
+    next
+}
+
 pub fn toggle_bookmark(
     presets: &BTreeMap<String, SelectionPreset>,
     case_id: &str,
@@ -119,6 +138,7 @@ pub fn toggle_bookmark(
         .or_insert_with(|| SelectionPreset {
             sel_cases: Vec::new(),
             selected_alg_sets: BTreeMap::new(),
+            deleted: false,
         });
     if let Some(index) = preset.sel_cases.iter().position(|id| id == case_id) {
         preset.sel_cases.remove(index);
@@ -309,6 +329,22 @@ mod tests {
         assert!(!presets.contains_key("Bookmarks"));
     }
 
+    #[test]
+    fn deleting_default_preset_persists_only_a_tombstone() {
+        let presets = delete_preset(&BTreeMap::new(), "Default");
+        assert!(presets["Default"].deleted);
+        assert!(presets["Default"].sel_cases.is_empty());
+
+        let serialized = serde_json::to_string(&presets).unwrap();
+        assert_eq!(
+            serialized,
+            r#"{"Default":{"selCases":[],"selectedAlgSets":{},"deleted":true}}"#
+        );
+
+        let presets = delete_preset(&presets, "Other");
+        assert!(!presets.contains_key("Other"));
+    }
+
     fn sample_bundle() -> TrainerBundle {
         use crate::models::{TrainerAlgset, TrainerCase, TrainerGroup};
         let make_case = |id: &str, name: &str| TrainerCase {
@@ -358,6 +394,8 @@ mod tests {
             pre_moves: Vec::new(),
             post_moves: Vec::new(),
             max_algs_per_row: 4,
+            include_name: true,
+            include_image: true,
             u_move_cycles: Vec::new(),
             selection_key: "testSel".to_owned(),
             times_key: "testTimes".to_owned(),

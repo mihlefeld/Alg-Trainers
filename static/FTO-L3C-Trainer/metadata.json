@@ -17,6 +17,8 @@
     "U'"
   ],
   "maxAlgsPerRow": 5,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "ftoL3CSelection",
   "timesArrayKey": "ftoL3CTimesArray"
 }

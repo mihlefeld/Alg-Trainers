@@ -13,6 +13,8 @@
     ""
   ],
   "maxAlgsPerRow": 6,
+  "includeName": true,
+  "includeImage": false,
   "selectionArrayKey": "3x3bldCornersSelection",
   "timesArrayKey": "3x3bldCornersTimes"
 }

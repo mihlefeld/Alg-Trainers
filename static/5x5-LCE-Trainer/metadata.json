@@ -13,6 +13,8 @@
     ""
   ],
   "maxAlgsPerRow": 10,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "5x5lceselection",
   "timesArrayKey": "5x5lceTimes"
 }

@@ -17,6 +17,8 @@
     "U2"
   ],
   "maxAlgsPerRow": 8,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "3x3fsoSelection.1",
   "timesArrayKey": "3x3fsoTimesArray.1"
 }

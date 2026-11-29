@@ -26,6 +26,8 @@
     "U'"
   ],
   "maxAlgsPerRow": 8,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "l4eSelection",
   "timesArrayKey": "l4eTimesArray"
 }

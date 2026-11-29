@@ -32,6 +32,8 @@
     ""
   ],
   "maxAlgsPerRow": 8,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "skewbSelection",
   "timesArrayKey": "skewbTimesArray"
 }

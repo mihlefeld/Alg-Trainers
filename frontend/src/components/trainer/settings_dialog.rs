@@ -5,6 +5,9 @@ use crate::components::modal::ModalDialog;
 use crate::components::settings_controls::{SettingsSection, StepperSetting, ToggleSetting};
 use crate::components::theme_settings::ThemeSettings;
 use crate::logic::theme::{adjust_size_setting, update_scramble_override};
+use crate::logic::trainer_options::{
+    case_visibility, update_case_visibility, CASE_VISIBILITY_OPTIONS,
+};
 use crate::services::storage::{export_backup, import_backup_file, read_file_text};
 use std::collections::BTreeMap;
 use wasm_bindgen_futures::spawn_local;
@@ -16,6 +19,8 @@ pub struct SettingsDialogProps {
     pub settings: serde_json::Value,
     pub settings_ready: bool,
     pub selection_key: String,
+    pub include_name: bool,
+    pub include_image: bool,
     pub on_update_settings: Callback<serde_json::Value>,
     pub on_close: Callback<()>,
     #[prop_or_default]
@@ -149,8 +154,36 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
             </SettingsSection>
 
 
-            <SettingsSection title="Scramble options">
+            <SettingsSection title="Per-trainer options">
                 <div class="colFlex">
+                    {for CASE_VISIBILITY_OPTIONS.into_iter().map(|(key, label)| {
+                        let (names, images) = case_visibility(
+                            settings,
+                            &props.selection_key,
+                            props.include_name,
+                            props.include_image,
+                        );
+                        let checked = if key == "includeName" { names } else { images };
+                        let next = settings.clone();
+                        let selection_key = props.selection_key.clone();
+                        let defaults = (props.include_name, props.include_image);
+                        let on_update = on_update.clone();
+                        html! {
+                            <ToggleSetting
+                                {label}
+                                {checked}
+                                on_change={Callback::from(move |value: bool| {
+                                    on_update.emit(update_case_visibility(
+                                        &next,
+                                        &selection_key,
+                                        defaults,
+                                        key,
+                                        value,
+                                    ));
+                                })}
+                            />
+                        }
+                    })}
                     <div class="trainerScrambleHelp">{"Enter one option per line. Leave blank to use the trainer defaults."}</div>
                     {for SCRAMBLE_OPTIONS.into_iter().map(|(key, label)| {
                         let value = settings

@@ -146,6 +146,8 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     settings={ctrl.settings}
                     settings_ready={ctrl.settings_ready}
                     selection_key={ctrl.bundle.selection_key.clone()}
+                    include_name={ctrl.bundle.include_name}
+                    include_image={ctrl.bundle.include_image}
                     on_update_settings={ctrl.on_update_settings}
                     on_close={ctrl.on_close_dialog.clone()}
                 />

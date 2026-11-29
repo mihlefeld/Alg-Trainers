@@ -874,6 +874,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 SelectionPreset {
                     sel_cases: (*selected).clone(),
                     selected_alg_sets: (*selected_algsets).clone(),
+                    deleted: false,
                 },
             );
             presets.set(next.clone());
@@ -885,8 +886,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let presets = presets.clone();
         let selection_key = selection_storage_key.clone();
         Callback::from(move |name: String| {
-            let mut next = (*presets).clone();
-            next.remove(&name);
+            let next = selection::delete_preset(&presets, &name);
             presets.set(next.clone());
             save_presets(&selection_key, next);
         })

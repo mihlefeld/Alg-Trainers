@@ -17,6 +17,8 @@
     "U'"
   ],
   "maxAlgsPerRow": 8,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "ftoBTLTSelection",
   "timesArrayKey": "ftoBTLTTimesArray"
 }

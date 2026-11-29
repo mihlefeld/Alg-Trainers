@@ -71,6 +71,8 @@ pub struct TrainerBundle {
     pub pre_moves: Vec<String>,
     pub post_moves: Vec<String>,
     pub max_algs_per_row: i32,
+    pub include_name: bool,
+    pub include_image: bool,
     #[serde(default)]
     pub u_move_cycles: Vec<Vec<usize>>,
     pub selection_key: String,

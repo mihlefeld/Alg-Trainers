@@ -21,6 +21,8 @@
     "U2'"
   ],
   "maxAlgsPerRow": 8,
+  "includeName": false,
+  "includeImage": true,
   "selectionArrayKey": "megawvSelection",
   "timesArrayKey": "megawvTimesArray"
 }
