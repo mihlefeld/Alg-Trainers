@@ -1,4 +1,5 @@
 use crate::components::case_image::CaseImage;
+use crate::components::material_icon::MaterialIcon;
 use crate::components::modal::ModalDialog;
 use crate::logic::algs::{display_algs, hidden_algs};
 use crate::models::{DisplayAlg, TrainerCase, UserAlgState};
@@ -59,18 +60,18 @@ fn alg_editor_row(props: &AlgEditorRowProps) -> Html {
                 {oninput}
             />
             <button
-                class="material-symbols-outlined algAction"
+                class="algAction"
                 title={props.save_title.clone()}
                 onclick={on_save}
             >
-                {"check"}
+                <MaterialIcon name="check" />
             </button>
             <button
-                class="material-symbols-outlined algAction"
+                class="algAction"
                 title={props.cancel_title.clone()}
                 onclick={on_cancel}
             >
-                {"close"}
+                <MaterialIcon name="close" />
             </button>
         </>
     }
@@ -144,9 +145,9 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
         <ModalDialog id="hintWindow" class="colFlex" on_close={props.on_close.clone()}>
             if let Some(case) = props.case.as_ref() {
                 <div class="borderedContainer rowFlex pad center hintCaseHeader" style="justify-content:space-between;">
-                    <button class="material-symbols-outlined abutton prevNext" onclick={on_prev} title="Previous case">{"arrow_back"}</button>
+                    <button class="abutton iconButton prevNext" onclick={on_prev} title="Previous case"><MaterialIcon name="arrow_back" /></button>
                     <b>{&case.name}</b>
-                    <button class="material-symbols-outlined abutton prevNext" onclick={on_next} title="Next case">{"arrow_forward"}</button>
+                    <button class="abutton iconButton prevNext" onclick={on_next} title="Next case"><MaterialIcon name="arrow_forward" /></button>
                 </div>
                 <div class="borderedContainer colFlex center hintCaseImage" style="background-color:var(--secondary);">
                     if let Some(svg) = case.image_svg.as_ref() {
@@ -241,7 +242,6 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                                     <button
                                         type="button"
                                         class={classes!(
-                                            "material-symbols-outlined",
                                             "algHandle",
                                             firefox_android_touch_drag.then_some("algTouchDrag")
                                         )}
@@ -375,17 +375,17 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                                             }
                                         })}
                                     >
-                                        {"drag_indicator"}
+                                        <MaterialIcon name="drag_indicator" />
                                     </button>
                                 }
                                 if item.hidden {
                                     <span class="algText">{&item.alg}</span>
                                     <button
-                                        class="material-symbols-outlined algAction"
+                                        class="algAction"
                                         title="Unhide algorithm"
                                         onclick={Callback::from(move |_| on_hide_alg.emit(item.clone()))}
                                     >
-                                        {"visibility"}
+                                        <MaterialIcon name="visibility" />
                                     </button>
                                 } else if editing {
                                     <AlgEditorRow
@@ -407,7 +407,7 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                                     <span class="algText">{&item.alg}</span>
                                     if item.user {
                                         <button
-                                            class="material-symbols-outlined algAction"
+                                            class="algAction"
                                             title="Edit algorithm"
                                             onclick={{
                                                 let alg_editor = alg_editor.clone();
@@ -416,32 +416,32 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                                                 Callback::from(move |_| alg_editor.set(Some((Some(id.clone()), value.clone()))))
                                             }}
                                         >
-                                            {"edit"}
+                                            <MaterialIcon name="edit" />
                                         </button>
                                         <button
-                                            class="material-symbols-outlined algAction"
+                                            class="algAction"
                                             title="Delete algorithm"
                                             onclick={{
                                                 let id = item.alg_id.clone();
                                                 Callback::from(move |_| on_delete_alg.emit(id.clone()))
                                             }}
                                         >
-                                            {"close"}
+                                            <MaterialIcon name="close" />
                                         </button>
                                         <button
-                                            class="material-symbols-outlined algAction"
+                                            class="algAction"
                                             title="Hide algorithm"
                                             onclick={Callback::from(move |_| on_hide_alg.emit(item.clone()))}
                                         >
-                                            {"visibility_off"}
+                                            <MaterialIcon name="visibility_off" />
                                         </button>
                                     } else {
                                         <button
-                                            class="material-symbols-outlined algAction"
+                                            class="algAction"
                                             title="Hide algorithm"
                                             onclick={Callback::from(move |_| on_hide_alg.emit(item.clone()))}
                                         >
-                                            {"visibility_off"}
+                                            <MaterialIcon name="visibility_off" />
                                         </button>
                                     }
                                 }
@@ -466,24 +466,24 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                     } else {
                         <div class="rowFlex algAddRow">
                             <button
-                                class="material-symbols-outlined abutton algAddButton"
+                                class="abutton iconButton algAddButton"
                                 title="Add algorithm"
                                 onclick={{
                                     let alg_editor = alg_editor.clone();
                                     Callback::from(move |_| alg_editor.set(Some((None, String::new()))))
                                 }}
                             >
-                                {"add"}
+                                <MaterialIcon name="add" />
                             </button>
                             <button
-                                class="material-symbols-outlined abutton algVisibilityButton"
+                                class="abutton iconButton algVisibilityButton"
                                 title={if *show_hidden { "Hide hidden algorithms" } else { "Show hidden algorithms" }}
                                 onclick={{
                                     let show_hidden = show_hidden.clone();
                                     Callback::from(move |_| show_hidden.set(!*show_hidden))
                                 }}
                             >
-                                {if *show_hidden { "visibility_off" } else { "visibility" }}
+                                <MaterialIcon name={if *show_hidden { "visibility_off" } else { "visibility" }} />
                             </button>
                         </div>
                     }

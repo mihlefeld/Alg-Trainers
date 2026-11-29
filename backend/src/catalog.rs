@@ -512,11 +512,8 @@ pub async fn load(
         "preRotations",
     );
     let pre_moves = json_string_vec(trainer.pre_moves);
-    let post_moves = normalize_option_alias_text(
-        json_string_vec(trainer.post_moves),
-        &pre_moves,
-        "preMoves",
-    );
+    let post_moves =
+        normalize_option_alias_text(json_string_vec(trainer.post_moves), &pre_moves, "preMoves");
     let u_move_cycles = json_u_move_cycles(trainer.u_move_cycles);
 
     let case_models = entity::case::Entity::find()
@@ -746,10 +743,10 @@ pub async fn load_all(db: &DatabaseConnection) -> Result<Vec<TrainerBundle>, Cat
     let mut algsets_by_trainer: BTreeMap<String, Vec<(String, Vec<String>)>> = BTreeMap::new();
     for row in algset_rows {
         let trainer_id: String = row.try_get("", "trainer_id")?;
-        algsets_by_trainer
-            .entry(trainer_id)
-            .or_default()
-            .push((row.try_get("", "name")?, row.try_get::<Vec<String>>("", "groups")?));
+        algsets_by_trainer.entry(trainer_id).or_default().push((
+            row.try_get("", "name")?,
+            row.try_get::<Vec<String>>("", "groups")?,
+        ));
     }
 
     let mut bundles = Vec::with_capacity(trainers.len());

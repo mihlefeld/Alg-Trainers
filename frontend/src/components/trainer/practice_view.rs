@@ -1,3 +1,4 @@
+use crate::components::material_icon::MaterialIcon;
 use crate::components::trainer::timer::TrainerTimer;
 use crate::logic::results::format_time;
 use crate::models::{SelectionPreset, StoredResult, TrainerCase};
@@ -105,8 +106,8 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
     html! {
         <div id="practiceLayout" class="colFlex" style="display:flex;">
             <div id="casesBox" class="borderedContainer pad rowFlex center">
-                <button class="material-symbols-outlined abutton mbutton" onclick={on_back}>
-                    {"arrow_back"}
+                <button class="abutton iconButton" title="Back to selection" aria-label="Back to selection" onclick={on_back}>
+                    <MaterialIcon name="arrow_back" />
                 </button>
                 <span id="selInfo" style="font-size:2em;">
                     <b>
@@ -120,12 +121,12 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                     </b>
                 </span>
                 <button
-                    class="material-symbols-outlined abutton"
+                    class="abutton iconButton"
                     title="Settings"
                     aria-label="Settings"
                     onclick={on_open_settings}
                 >
-                    {"settings"}
+                    <MaterialIcon name="settings" />
                 </button>
             </div>
 
@@ -170,8 +171,8 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                             <span>{format!("Times {}", props.results.len())}</span>
                             <span>{format!("Cases {solved_case_count}")}</span>
                         </div>
-                        <button class="material-symbols-outlined inlineButton" onclick={on_clear_results}>
-                            {"delete"}
+                        <button class="inlineButton" title="Clear results" aria-label="Clear results" onclick={on_clear_results}>
+                            <MaterialIcon name="delete" />
                         </button>
                     </div>
                     <div id="times" class="colFlex">
@@ -223,28 +224,28 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                     }
                     <span id="last-scramble-buttons">
                         <button
-                            class="material-symbols-outlined inlineButton"
+                            class="inlineButton"
                             title="Bookmark last case"
                             aria-label="Bookmark last case"
                             onclick={on_bookmark}
                         >
-                            {if is_last_bookmarked { "bookmark_remove" } else { "bookmark_add" }}
+                            <MaterialIcon name={if is_last_bookmarked { "bookmark_remove" } else { "bookmark_add" }} />
                         </button>
                         <button
-                            class="material-symbols-outlined inlineButton"
+                            class="inlineButton"
                             title="Remove last case from selection"
                             aria-label="Remove last case from selection"
                             onclick={on_remove_case}
                         >
-                            {"close"}
+                            <MaterialIcon name="close" />
                         </button>
                         <button
-                            class="material-symbols-outlined inlineButton"
+                            class="inlineButton"
                             title="Delete last time"
                             aria-label="Delete last time"
                             onclick={on_remove_time}
                         >
-                            {"undo"}
+                            <MaterialIcon name="undo" />
                         </button>
                     </span>
                 </div>

@@ -172,10 +172,6 @@ fn render_service_worker(version_json: &str, precache_json: &str) -> String {
 const CACHE_NAME = "alg-trainers-v-" + CACHE_VERSION;
 const PRECACHE_URLS = {precache_json};
 const OFFLINE_TRAINERS_URL = "/api/offline/trainers";
-const FONT_STYLESHEET_URLS = [
-  "https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,200;0,300;0,400;0,600;0,700;0,900;1,200;1,300;1,400;1,600;1,700&display=swap",
-  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-];
 
 async function cacheUrlsInBatches(cache, urls, batchSize) {{
   for (let i = 0; i < urls.length; i += batchSize) {{
@@ -218,42 +214,12 @@ async function cacheAllTrainerBundles(cache) {{
   }}
 }}
 
-async function precacheFontsBestEffort(cache) {{
-  try {{
-    const fontUrls = new Set();
-    for (const cssUrl of FONT_STYLESHEET_URLS) {{
-      const response = await fetch(cssUrl, {{ mode: "cors", cache: "reload" }});
-      if (!response.ok) continue;
-      const cssText = await response.clone().text();
-      await cache.put(cssUrl, response);
-      const matches = cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g);
-      for (const match of matches) {{
-        fontUrls.add(match[1].replace(/^['"]|['"]$/g, ""));
-      }}
-    }}
-    const list = Array.from(fontUrls);
-    for (let i = 0; i < list.length; i += 8) {{
-      await Promise.all(list.slice(i, i + 8).map(async (fontUrl) => {{
-        try {{
-          const fontRes = await fetch(fontUrl, {{ mode: "cors" }});
-          if (fontRes.ok) {{
-            await cache.put(fontUrl, fontRes);
-          }}
-        }} catch (_) {{}}
-      }}));
-    }}
-  }} catch (_) {{
-    // Font precaching is best-effort so offline/restricted networks never block install.
-  }}
-}}
-
 self.addEventListener("install", (event) => {{
   // Intentionally do NOT call self.skipWaiting() so updates require explicit user approval.
   event.waitUntil((async () => {{
     const cache = await caches.open(CACHE_NAME);
     await cacheUrlsInBatches(cache, PRECACHE_URLS, 8);
     await cacheAllTrainerBundles(cache);
-    await precacheFontsBestEffort(cache);
   }})());
 }});
 
@@ -323,19 +289,6 @@ self.addEventListener("fetch", (event) => {{
     }})());
     return;
   }}
-
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {{
-    event.respondWith((async () => {{
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (response.ok || response.type === "opaque") {{
-        cache.put(request, response.clone()).catch(() => {{}});
-      }}
-      return response;
-    }})());
-  }}
 }});
 "#
     )
@@ -357,12 +310,20 @@ mod tests {
         let v1 = build_pwa_assets(&dist, &style, &static_dir, &trainers, Some("v1"));
         let v2 = build_pwa_assets(&dist, &style, &static_dir, &trainers, Some("v2"));
 
-        assert!(default_v.version.starts_with(&format!("{FRONTEND_VERSION}-")));
+        assert!(default_v
+            .version
+            .starts_with(&format!("{FRONTEND_VERSION}-")));
         assert_ne!(v1.version, v2.version);
-        assert!(v1.service_worker_js.contains("/catalog/3x3-PLL-Trainer/icon.png"));
-        assert!(v1.service_worker_js.contains("/catalog/2x2-EG-Trainer/icon.png"));
+        assert!(v1
+            .service_worker_js
+            .contains("/catalog/3x3-PLL-Trainer/icon.png"));
+        assert!(v1
+            .service_worker_js
+            .contains("/catalog/2x2-EG-Trainer/icon.png"));
         assert!(v1.service_worker_js.contains("/manifest.json"));
         assert!(v1.service_worker_js.contains("/api/offline/trainers"));
+        assert!(!v1.service_worker_js.contains("fonts.googleapis.com"));
+        assert!(!v1.service_worker_js.contains("fonts.gstatic.com"));
         assert!(!v1.service_worker_js.contains("self.skipWaiting();\n});"));
     }
 }

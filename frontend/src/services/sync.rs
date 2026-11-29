@@ -51,9 +51,7 @@ impl SyncOutcome {
         match self {
             Self::Synced | Self::Throttled => None,
             Self::InProgress => Some("A sync is already in progress.".to_owned()),
-            Self::Unauthenticated => {
-                Some("Your session expired. Please sign in again.".to_owned())
-            }
+            Self::Unauthenticated => Some("Your session expired. Please sign in again.".to_owned()),
             Self::Offline => {
                 Some("Unable to reach the server. Please try again when online.".to_owned())
             }
@@ -326,11 +324,12 @@ async fn sync_once(force: bool) -> SyncOutcome {
         .to_iso_string()
         .as_string()
         .unwrap_or_default();
-    let push_watermark_iso =
-        Date::new(&JsValue::from_f64((push_started_ms - PUSH_WATERMARK_OVERLAP_MS).max(0.0)))
-            .to_iso_string()
-            .as_string()
-            .unwrap_or_else(|| push_started_iso.clone());
+    let push_watermark_iso = Date::new(&JsValue::from_f64(
+        (push_started_ms - PUSH_WATERMARK_OVERLAP_MS).max(0.0),
+    ))
+    .to_iso_string()
+    .as_string()
+    .unwrap_or_else(|| push_started_iso.clone());
 
     let Ok(promise) = storageAll("dirty") else {
         return SyncOutcome::StorageError("read dirty keys");

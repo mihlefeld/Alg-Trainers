@@ -153,7 +153,7 @@ pub fn cube_settings(props: &Props) -> Html {
                     <b>{"Manage scheme"}</b>
                     <span>{name.clone()}</span>
                 </summary>
-                <div class="colFlex"> 
+                <div class="colFlex">
                     <label class="settingsEntry cubeSchemeEntry">
                         <span>{"Manage scheme"}</span>
                         <select aria-label="Manage cube scheme" value={selected_id.clone()} onchange={{

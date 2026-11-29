@@ -1,5 +1,6 @@
 use std::cell::Cell;
 
+use crate::components::material_icon::MaterialIcon;
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use web_sys::{Element, MouseEvent};
 use yew::prelude::*;
@@ -93,11 +94,11 @@ pub fn modal_dialog(props: &ModalDialogProps) -> Html {
         <dialog id={props.id.clone()} class={props.class.clone()} open=true onclick={on_backdrop_click}>
             <div class="dialogDiv colFlex borderedContainer">
                 <button
-                    class="material-symbols-outlined abutton closeButton"
+                    class="abutton closeButton"
                     onclick={on_close_click}
                     aria-label="Close"
                 >
-                    {"close"}
+                    <MaterialIcon name="close" />
                 </button>
                 { for props.children.iter() }
             </div>

@@ -134,7 +134,8 @@ pub fn account_settings() -> Html {
                 match status.as_str() {
                     "available" => {
                         update_ready.set(true);
-                        update_status.set(Some("Update available and ready to install.".to_owned()));
+                        update_status
+                            .set(Some("Update available and ready to install.".to_owned()));
                     }
                     "up-to-date" => {
                         update_ready.set(false);

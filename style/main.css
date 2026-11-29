@@ -10,21 +10,14 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-.material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
-    font-weight: normal;
-    font-style: normal;
-    font-size: 1.15em;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-feature-settings: "liga";
-    font-feature-settings: "liga";
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+.material-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 1.15em !important;
+    height: 1.15em !important;
+    background: currentColor;
+    mask: var(--material-icon) center / contain no-repeat;
+    -webkit-mask: var(--material-icon) center / contain no-repeat;
 }
 
 .rowFlex {
@@ -71,6 +64,32 @@ a {
     text-decoration: underline;
     cursor: pointer;
     color: var(--primaryBG);
+}
+
+input[type="text"],
+input[type="search"],
+select {
+    height: 2.2em;
+    padding: 0.3em 0.4em;
+    border: var(--borderWidth) solid var(--secondary);
+    border-radius: var(--borderRadius);
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+    box-sizing: border-box;
+}
+
+input[type="checkbox"] {
+    width: 1.2em;
+    height: 1.2em;
+    accent-color: var(--primaryBG);
+}
+
+input[type="text"]:focus,
+input[type="search"]:focus,
+select:focus {
+    outline: var(--borderWidth) solid var(--secondary);
+    outline-offset: 0;
 }
 
 a:hover {
@@ -355,25 +374,23 @@ html {
     width: auto !important;
 }
 
-.abutton.material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
+.largeButton,
+.mbutton,
+.iconButton {
+    width: 2.2em !important;
+    min-width: 2.2em !important;
+    height: 2.2em !important;
+    min-height: 2.2em !important;
+    padding: 0 !important;
+    font-size: 1em !important;
+    margin: 0 !important;
 }
 
-.largeButton {
-    font-size: 2.8em !important; 
-    margin: 0em !important;
-    height: 1.3em;
-    width: 1.3em;
-}
-
-.mbutton {
-    height: 1em !important;
-    width: 1em !important;
-    padding: 0.2em !important;
-    font-size: 2em !important;
-    margin: 0em !important;
-    touch-action: manipulation;
-    user-select: none;
+.settingsButton {
+    position: fixed;
+    top: 0.5em;
+    right: 0.5em;
+    z-index: 20;
 }
 
 .abutton:hover {
@@ -409,6 +426,11 @@ html {
     width: 2.2em !important;
     height: 2.2em;
     padding: 0.3em !important;
+}
+
+.home-footer-actions {
+    align-items: center;
+    margin-top: 0.3em;
 }
 
 .practiceButton {

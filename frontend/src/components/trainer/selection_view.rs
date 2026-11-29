@@ -1,4 +1,5 @@
 use crate::components::case_image::CaseImage;
+use crate::components::material_icon::MaterialIcon;
 use crate::components::trainer::presets_panel::PresetsPanel;
 use crate::components::trainer::search_panel::SearchPanel;
 use crate::logic::search::case_matches_search;
@@ -109,6 +110,7 @@ pub struct SelectionViewProps {
 #[function_component(SelectionView)]
 pub fn selection_view(props: &SelectionViewProps) -> Html {
     let bundle = &props.bundle;
+    let navigator = use_navigator();
     let search_needle = props.search_query.trim().to_lowercase();
     let metrics = compute_selection_metrics(
         bundle,
@@ -155,33 +157,48 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
             )}
         >
             <div class="colFlex">
-                <div class="rowFlex center" style="justify-content: space-between;">
-                    <h1 id="trainerTitle">{&bundle.title}<span>{" | "}</span><Link<Route> to={Route::Home}>{"Back"}</Link<Route>></h1>
+                <div class="rowFlex center" style="justify-content: center;">
+                    <h1 id="trainerTitle">{&bundle.title}</h1>
                     <div class="colFlex">
                         <div id="settingsButton">
                             <button
                                 onclick={on_open_settings}
                                 title="Settings"
                                 aria-label="Settings"
-                                class="material-symbols-outlined abutton largeButton"
+                                class="abutton iconButton settingsButton"
                             >
-                                {"settings"}
+                                <MaterialIcon name="settings" />
                             </button>
                         </div>
                         <div id="modeButtons" class="colFlex">
                             <button
                                 onclick={on_start_training}
-                                class="material-symbols-outlined abutton largeButton startPracticeButton"
+                                class="abutton iconButton startPracticeButton"
                                 disabled={props.selected.is_empty()}
                                 title="Start recap"
                                 aria-label="Start recap"
                             >
-                                {"send"}
+                                <MaterialIcon name="send" />
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
+            <button
+                class="abutton iconButton overviewBackButton"
+                title="Back to home"
+                aria-label="Back to home"
+                onclick={{
+                    let navigator = navigator.clone();
+                    Callback::from(move |_| {
+                        if let Some(navigator) = navigator.as_ref() {
+                            navigator.push(&Route::Home);
+                        }
+                    })
+                }}
+            >
+                <MaterialIcon name="arrow_back" />
+            </button>
 
             <PresetsPanel
                 trainer_id={bundle.trainer_id.clone()}
@@ -292,7 +309,7 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                         aria-label="Search cases"
                         onclick={on_toggle_search}
                     >
-                        <span class="material-symbols-outlined">{"search"}</span>
+                        <MaterialIcon name="search" />
                     </button>
                 </div>
 

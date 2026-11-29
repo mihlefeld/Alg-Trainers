@@ -1,12 +1,12 @@
 dialog#settings input[type=text] {
     cursor: pointer;
-    border-color: var(--text);
+    border-color: var(--secondary);
     border-radius: var(--borderRadius);
     width: 12em;
-    height: fit-content;
+    height: 2.2em;
     margin: 0;
-    padding: 0;
-    font-size: 0.8em;
+    padding: 0.3em 0.4em;
+    font-size: 1em;
     text-align: center;
     background-color: var(--background);
     color: var(--text);
@@ -69,6 +69,10 @@ summary.settingsSummary:hover {
     background-color: var(--background);
     border-radius: var(--borderRadius);
     padding: 0.3em;
+}
+
+.settingsEntry button {
+    padding: 0 !important;
 }
 
 .trainerScrambleHelp {
@@ -196,12 +200,18 @@ dialog#settings .themeActions button {
 dialog#settings select {
     max-width: 60%;
     min-width: 0;
-    padding: 0.2em;
-    border: var(--borderWidth) solid var(--text);
+    padding: 0.3em 0.4em;
+    border: var(--borderWidth) solid var(--secondary);
     border-radius: var(--borderRadius);
     background: var(--background);
     color: var(--text);
     font: inherit;
+}
+
+dialog#settings .colorSetting input {
+    height: auto;
+    padding: 0;
+    font-size: 0.8em;
 }
 
 dialog#settings button:disabled {

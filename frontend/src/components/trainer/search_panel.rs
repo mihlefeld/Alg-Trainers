@@ -1,3 +1,4 @@
+use crate::components::material_icon::MaterialIcon;
 use crate::logic::search::{cube_color, search_color_names, search_template_svg};
 use crate::models::{SavedSearchQuery, TrainerBundle};
 use std::collections::BTreeMap;
@@ -76,7 +77,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                 >
                     {Html::from_html_unchecked(template.into())}
                     <button
-                        class="material-symbols-outlined searchDiagramClear compactIconButton"
+                        class="searchDiagramClear compactIconButton"
                         title="Clear image search"
                         aria-label="Clear image search"
                         onclick={{
@@ -84,7 +85,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                             Callback::from(move |_| on_cells_change.emit(BTreeMap::new()))
                         }}
                     >
-                        {"close"}
+                        <MaterialIcon name="close" />
                     </button>
                 </div>
             }
@@ -150,7 +151,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                 })}
             </div>
             <div class="rowFlex searchTextRow">
-                <span class="material-symbols-outlined">{"search"}</span>
+                <MaterialIcon name="search" />
                 <input
                     id="searchTextInput"
                     type="search"
@@ -166,7 +167,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                     }}
                 />
                 <button
-                    class="material-symbols-outlined abutton compactButton"
+                    class="abutton compactButton"
                     title="Save search query"
                     aria-label="Save search query"
                     onclick={{
@@ -201,11 +202,11 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                         })
                     }}
                 >
-                    {"save"}
+                    <MaterialIcon name="save" />
                 </button>
                 if !props.active_query.is_empty() && !props.editing_query {
                     <button
-                        class="material-symbols-outlined abutton compactButton savedSearchDelete"
+                        class="abutton compactButton savedSearchDelete"
                         title="Delete saved search query"
                         aria-label="Delete saved search query"
                         onclick={{
@@ -214,11 +215,11 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                             Callback::from(move |_| on_delete_query.emit(active_query.clone()))
                         }}
                     >
-                        {"delete"}
+                        <MaterialIcon name="delete" />
                     </button>
                 }
                 <button
-                    class="material-symbols-outlined abutton compactButton"
+                    class="abutton compactButton"
                     title="Clear search"
                     aria-label="Clear search"
                     onclick={{
@@ -232,7 +233,7 @@ pub fn search_panel(props: &SearchPanelProps) -> Html {
                         })
                     }}
                 >
-                    {"close"}
+                    <MaterialIcon name="close" />
                 </button>
             </div>
             <div class="rowFlex savedSearchRow">

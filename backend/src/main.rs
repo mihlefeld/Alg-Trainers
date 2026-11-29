@@ -373,12 +373,13 @@ async fn wca_callback(
         let user_id = user.id;
         let email_changed = user.email != email;
         if email_changed {
-            if let Some(conflicting) = find_user_by_email(&app_state.db, &email)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "failed to check WCA email uniqueness");
-                    Status::InternalServerError
-                })?
+            if let Some(conflicting) =
+                find_user_by_email(&app_state.db, &email)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "failed to check WCA email uniqueness");
+                        Status::InternalServerError
+                    })?
             {
                 if conflicting.id != user_id {
                     tracing::warn!(

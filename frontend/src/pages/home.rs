@@ -1,3 +1,4 @@
+use crate::components::material_icon::MaterialIcon;
 use crate::components::trainer::SettingsDialog;
 use crate::logic::{home_layout, theme};
 use crate::models::{MeResponse, TrainerSummary};
@@ -15,6 +16,7 @@ const EDIT_BUTTON: &str = "edit";
 
 #[function_component(Home)]
 pub fn home() -> Html {
+    let navigator = use_navigator();
     let trainers = use_state(Vec::<TrainerSummary>::new);
     let me = use_state(MeResponse::default);
     let offline = use_state(|| !isNavigatorOnline());
@@ -102,6 +104,11 @@ pub fn home() -> Html {
         let settings_open = settings_open.clone();
         Callback::from(move |_| settings_open.set(true))
     };
+    let on_sign_in = Callback::from(|_| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.location().set_href("/api/auth/wca");
+        }
+    });
     let on_close_settings = {
         let settings_open = settings_open.clone();
         Callback::from(move |_| settings_open.set(false))
@@ -128,28 +135,17 @@ pub fn home() -> Html {
                     } else if *offline {
                         <span class="borderedContainer pad">{"Offline mode"}</span>
                     } else {
-                        <a class="abutton" href="/api/auth/wca">{"Sign in with the WCA"}</a>
+                        <button class="abutton" onclick={on_sign_in}>{"Sign in with the WCA"}</button>
                     }
                 </div>
                 <div class="home-actions rowFlex">
                     <button
-                        class="abutton compactButton material-symbols-outlined home-edit-button"
-                        title={if *editing { "Finish editing home page" } else { "Edit home page" }}
-                        aria-label={if *editing { "Finish editing home page" } else { "Edit home page" }}
-                        onclick={on_toggle_edit}
-                    >
-                        {if *editing { "done" } else { EDIT_BUTTON }}
-                        if has_new_trainers && !*editing {
-                            <span class="home-unread-dot" aria-label="New trainers available"></span>
-                        }
-                    </button>
-                    <button
-                        class="abutton compactButton material-symbols-outlined"
+                        class="abutton iconButton settingsButton"
                         title="Settings"
                         aria-label="Settings"
                         onclick={on_open_settings}
                     >
-                        {SETTINGS_BUTTON}
+                        <MaterialIcon name={SETTINGS_BUTTON} />
                     </button>
                 </div>
             </div>
@@ -258,17 +254,17 @@ pub fn home() -> Html {
                         >
                             <div class="puzzle-header borderedContainer pad">
                                 <span class="home-drag-label">
-                                    if *editing { <span class="material-symbols-outlined home-drag-handle">{"drag_indicator"}</span> }
+                                    if *editing { <MaterialIcon name="drag_indicator" class="home-drag-handle" /> }
                                     <span>{puzzle.clone()}</span>
                                 </span>
                                 if *editing {
                                     <button
-                                        class="home-visibility-button material-symbols-outlined"
+                                        class="home-visibility-button iconButton"
                                         title={if hidden { "Show puzzle section" } else { "Hide puzzle section" }}
                                         aria-label={if hidden { "Show puzzle section" } else { "Hide puzzle section" }}
                                         onclick={toggle_visibility}
                                     >
-                                        {if hidden { "visibility" } else { "visibility_off" }}
+                                        <MaterialIcon name={if hidden { "visibility" } else { "visibility_off" }} />
                                     </button>
                                 } else if !hidden {
                                     <img src={icon} />
@@ -370,23 +366,34 @@ pub fn home() -> Html {
                                                 ondrop={on_drop}
                                                 ondragend={on_drag_end}
                                             >
-                                                <span class="material-symbols-outlined home-drag-handle">{"drag_indicator"}</span>
+                                                <MaterialIcon name="drag_indicator" class="home-drag-handle" />
                                                 <b>{entry.name}</b>
                                                 <button
-                                                    class="home-visibility-button material-symbols-outlined"
+                                                    class="home-visibility-button iconButton"
                                                     title={if trainer_hidden { "Show trainer" } else { "Hide trainer" }}
                                                     aria-label={if trainer_hidden { "Show trainer" } else { "Hide trainer" }}
                                                     onclick={toggle_visibility}
                                                 >
-                                                    {if trainer_hidden { "visibility" } else { "visibility_off" }}
+                                                    <MaterialIcon name={if trainer_hidden { "visibility" } else { "visibility_off" }} />
                                                 </button>
                                             </div>
                                         }
                                     } else {
                                         html! {
-                                            <Link<Route> classes="abutton grow" to={Route::Trainer { id: entry.trainer_id }}>
+                                            <button
+                                                class="abutton grow"
+                                                onclick={{
+                                                    let navigator = navigator.clone();
+                                                    let trainer_id = entry.trainer_id.clone();
+                                                    Callback::from(move |_| {
+                                                        if let Some(navigator) = navigator.as_ref() {
+                                                            navigator.push(&Route::Trainer { id: trainer_id.clone() });
+                                                        }
+                                                    })
+                                                }}
+                                            >
                                                 <b>{entry.name}</b>
-                                            </Link<Route>>
+                                            </button>
                                         }
                                     }
                                 }) }
@@ -399,6 +406,19 @@ pub fn home() -> Html {
                 }
             </div>
 
+            <div class="home-footer-actions rowFlex">
+                <button
+                    class="abutton iconButton home-edit-button"
+                    title={if *editing { "Finish editing home page" } else { "Edit home page" }}
+                    aria-label={if *editing { "Finish editing home page" } else { "Edit home page" }}
+                    onclick={on_toggle_edit}
+                >
+                    <MaterialIcon name={if *editing { "done" } else { EDIT_BUTTON }} />
+                    if has_new_trainers && !*editing {
+                        <span class="home-unread-dot" aria-label="New trainers available"></span>
+                    }
+                </button>
+            </div>
             <span class="version" style="text-align: center;">{crate::APP_VERSION}</span>
 
             if *settings_open {

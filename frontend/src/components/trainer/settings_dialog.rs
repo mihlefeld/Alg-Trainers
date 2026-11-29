@@ -1,5 +1,6 @@
 use crate::components::account_settings::AccountSettings;
 use crate::components::cube_settings::CubeSettings;
+use crate::components::material_icon::MaterialIcon;
 use crate::components::modal::ModalDialog;
 use crate::components::settings_controls::{SettingsSection, StepperSetting, ToggleSetting};
 use crate::components::theme_settings::ThemeSettings;
@@ -288,10 +289,10 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                         <div>{"Letter-pair words"}</div>
                         <label
                             for="letterPairUpload"
-                            class="material-symbols-outlined abutton compactButton"
+                            class="abutton compactButton"
                             title="Import letter-pair JSON"
                         >
-                            {"upload"}
+                            <MaterialIcon name="upload" />
                         </label>
                         <input
                             id="letterPairUpload"
@@ -312,10 +313,10 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                         <div class="plusMinus">
                             <label
                                 for="trainerBackupUpload"
-                                class="material-symbols-outlined abutton compactButton"
+                                class="abutton compactButton"
                                 title="Import backup"
                             >
-                                {"upload"}
+                                <MaterialIcon name="upload" />
                             </label>
                             <input
                                 id="trainerBackupUpload"
@@ -325,11 +326,11 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                                 onchange={on_import_backup}
                             />
                             <button
-                                class="material-symbols-outlined abutton compactButton"
+                                class="abutton compactButton"
                                 title="Export backup"
                                 onclick={on_export_backup}
                             >
-                                {"download"}
+                                <MaterialIcon name="download" />
                             </button>
                         </div>
                     </div>

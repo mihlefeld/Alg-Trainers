@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## [0.7.1] - 2026-11-29
+
+### Changed
+
+- Bundled interface fonts and Material-style icons with the app instead of
+  loading them from Google at runtime.
+- Standardized form controls and icon button sizing, including consistent
+  settings-button placement and homepage editing controls.
+
+### Fixed
+
+- Homepage navigation now uses underlineless buttons, and edit-layout access is
+  placed immediately above the version label.
+
 ## [0.7.0] - 2026-11-28
 
 ### Added

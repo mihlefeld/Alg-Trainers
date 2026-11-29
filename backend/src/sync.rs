@@ -117,7 +117,8 @@ pub async fn load_page(
     let db = tx.conn();
 
     let server_time = tx.now();
-    let effective_since = since.map(|ts| ts - chrono::Duration::seconds(SYNC_WATERMARK_OVERLAP_SECS));
+    let effective_since =
+        since.map(|ts| ts - chrono::Duration::seconds(SYNC_WATERMARK_OVERLAP_SECS));
     let is_first_page = cursor.is_none();
 
     let (settings, selections, user_algs) = if is_first_page {
@@ -126,13 +127,10 @@ pub async fn load_page(
             settings_query =
                 settings_query.filter(entity::setting::Column::ServerUpdatedAt.gte(since));
         }
-        let settings = settings_query
-            .one(db)
-            .await?
-            .map(|model| SettingsSync {
-                settings_json: model.settings_json,
-                updated_at: model.updated_at,
-            });
+        let settings = settings_query.one(db).await?.map(|model| SettingsSync {
+            settings_json: model.settings_json,
+            updated_at: model.updated_at,
+        });
 
         let mut selection_query = entity::user_selection::Entity::find()
             .filter(entity::user_selection::Column::UserId.eq(user_id));
@@ -152,8 +150,8 @@ pub async fn load_page(
             })
             .collect();
 
-        let mut alg_query = entity::user_alg::Entity::find()
-            .filter(entity::user_alg::Column::UserId.eq(user_id));
+        let mut alg_query =
+            entity::user_alg::Entity::find().filter(entity::user_alg::Column::UserId.eq(user_id));
         if let Some(since) = effective_since {
             alg_query = alg_query.filter(entity::user_alg::Column::ServerUpdatedAt.gte(since));
         }
@@ -270,8 +268,8 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
     let results = latest_by_key(incoming.results, |r| r.id, |r| r.updated_at);
 
     if !selections.is_empty() {
-        let selections = serde_json::to_value(&selections)
-            .map_err(|error| DbErr::Custom(error.to_string()))?;
+        let selections =
+            serde_json::to_value(&selections).map_err(|error| DbErr::Custom(error.to_string()))?;
         db.execute(Statement::from_sql_and_values(
             DatabaseBackend::Postgres,
             "INSERT INTO user_selections
@@ -292,8 +290,8 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
     }
 
     if !user_algs.is_empty() {
-        let user_algs = serde_json::to_value(&user_algs)
-            .map_err(|error| DbErr::Custom(error.to_string()))?;
+        let user_algs =
+            serde_json::to_value(&user_algs).map_err(|error| DbErr::Custom(error.to_string()))?;
         db.execute(Statement::from_sql_and_values(
             DatabaseBackend::Postgres,
             "INSERT INTO user_algs
@@ -317,8 +315,8 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
     }
 
     if !results.is_empty() {
-        let results = serde_json::to_value(&results)
-            .map_err(|error| DbErr::Custom(error.to_string()))?;
+        let results =
+            serde_json::to_value(&results).map_err(|error| DbErr::Custom(error.to_string()))?;
         db.execute(Statement::from_sql_and_values(
             DatabaseBackend::Postgres,
             "INSERT INTO results

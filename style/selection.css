@@ -114,12 +114,18 @@ button.inlineButton {
     background: transparent;
 }
 
-button.caseNameStats {
-    font: inherit;
+button.inlineButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2em;
+    height: 2.2em;
+    padding: 0;
+    font-size: 1em !important;
 }
 
-button.material-symbols-outlined.inlineButton {
-    font-family: "Material Symbols Outlined";
+button.caseNameStats {
+    font: inherit;
 }
 
 .lastScrambleText {
@@ -139,6 +145,14 @@ div#modeButtons {
     right: 0.5em;
     bottom: 0.5em;
     z-index: 10;
+}
+
+.overviewBackButton {
+    position: fixed;
+    top: 0.5em;
+    left: 0.5em;
+    z-index: 20;
+    text-decoration: none;
 }
 
 .presetRow {
@@ -325,12 +339,12 @@ div#presetsSettings span {
 
 div#presetsSettings input[type=text] {
     cursor: pointer;
-    border-color: var(--background);
+    border-color: var(--secondary);
     border-radius: var(--borderRadius);
     width: 12em;
-    height: fit-content;
+    height: 2.2em;
     margin: 0;
-    padding: 0;
+    padding: 0.3em 0.4em;
     font-size: 1em;
     text-align: left;
     background-color: var(--backgroundDarker);

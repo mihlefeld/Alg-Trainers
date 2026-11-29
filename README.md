@@ -69,6 +69,8 @@ IP-aware rate limits.
   the built-in "No filter" option represents the unfiltered state.
 - Trainer case groups are grouped beneath their algset headers and can be
   switched to a compact, wrapping row layout in Styling settings.
+- Titillium Web fonts and outlined Material icon SVGs are bundled with the
+  frontend, so the interface does not request Google-hosted assets at runtime.
 - Styling settings include read-only Dark and Light themes plus editable named
   custom themes. Themes are synced and included in backups; legacy color
   overrides migrate to a custom theme named "Custom".
