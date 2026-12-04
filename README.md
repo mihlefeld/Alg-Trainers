@@ -82,8 +82,10 @@ IP-aware rate limits.
 - Practice result summaries follow the trainer selection display order. The
   stats dialog presents per-case count, mean, standard deviation, and range,
   plus switchable graph and time-table views. Times are localized, searchable,
-  date-filterable, sortable, paginated, and individually deletable; the hint
-  and stats dialogs can switch directly for the current case.
+  date-filterable, sortable, paginated, and individually deletable. Results
+  record hint access before, during, or after a solve and can be marked
+  invalid; the stats dialog exposes these flags as columns and summary counts.
+  The hint and stats dialogs can switch directly for the current case.
 - Titillium Web fonts and outlined Material icon SVGs are bundled with the
   frontend, so the interface does not request Google-hosted assets at runtime.
 - Styling settings include read-only Dark and Light themes plus editable named

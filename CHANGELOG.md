@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## [0.13.0] - 2026-12-04
+
+### Added
+
+- Practice results record whether a hint was opened before or during the solve,
+  whether the result was marked invalid, and whether a hint was opened directly
+  after the solve.
+- The stats dialog shows these result flags in its time table and summarizes
+  hint usage and invalidated results.
+- The last-scramble controls include a block action for marking the latest
+  result invalid.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

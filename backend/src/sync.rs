@@ -275,6 +275,9 @@ pub async fn load_page(
             result_ms: model.result_ms,
             trainer_id: model.trainer_id,
             case_id: model.case_id,
+            hint_opened: model.hint_opened,
+            invalidated: model.invalidated,
+            hint_opened_after: model.hint_opened_after,
             updated_at: model.updated_at,
             deleted: model.deleted,
         })
@@ -412,16 +415,21 @@ pub async fn save(tx: &UserTx, incoming: ValidatedSyncBundle) -> Result<SyncBund
         db.execute(Statement::from_sql_and_values(
             DatabaseBackend::Postgres,
             "INSERT INTO results
-                (id, user_id, datetime, result_ms, trainer_id, case_id, updated_at, deleted, server_updated_at)
+                (id, user_id, datetime, result_ms, trainer_id, case_id, hint_opened,
+                 invalidated, hint_opened_after, updated_at, deleted, server_updated_at)
              SELECT source.id, $1, source.datetime, source.result_ms, source.trainer_id,
-                    source.case_id, source.updated_at, source.deleted, NOW()
+                    source.case_id, source.hint_opened, source.invalidated,
+                    source.hint_opened_after, source.updated_at, source.deleted, NOW()
              FROM jsonb_to_recordset($2::jsonb) AS source(
                 id uuid, datetime timestamptz, result_ms bigint, trainer_id text,
-                case_id text, updated_at timestamptz, deleted boolean
+                case_id text, hint_opened boolean, invalidated boolean,
+                hint_opened_after boolean, updated_at timestamptz, deleted boolean
              )
              ON CONFLICT (user_id, id) DO UPDATE
              SET datetime = EXCLUDED.datetime, result_ms = EXCLUDED.result_ms,
                  trainer_id = EXCLUDED.trainer_id, case_id = EXCLUDED.case_id,
+                 hint_opened = EXCLUDED.hint_opened, invalidated = EXCLUDED.invalidated,
+                 hint_opened_after = EXCLUDED.hint_opened_after,
                  updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted,
                  server_updated_at = NOW()
              WHERE results.user_id = EXCLUDED.user_id
@@ -473,6 +481,9 @@ mod tests {
             result_ms: 1,
             trainer_id: "trainer".to_owned(),
             case_id: "case".to_owned(),
+            hint_opened: false,
+            invalidated: false,
+            hint_opened_after: false,
             updated_at: timestamp,
             deleted: false,
         };

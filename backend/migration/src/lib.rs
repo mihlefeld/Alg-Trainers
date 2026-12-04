@@ -12,6 +12,7 @@ mod m20261129_000001_remove_user_email;
 mod m20261129_000002_add_recap_progress;
 mod m20261129_000003_add_trainer_case_visibility;
 mod m20261129_000004_remove_selected_algsets;
+mod m20261204_000001_add_result_flags;
 
 pub struct Migrator;
 
@@ -31,6 +32,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261129_000002_add_recap_progress::Migration),
             Box::new(m20261129_000003_add_trainer_case_visibility::Migration),
             Box::new(m20261129_000004_remove_selected_algsets::Migration),
+            Box::new(m20261204_000001_add_result_flags::Migration),
         ]
     }
 }

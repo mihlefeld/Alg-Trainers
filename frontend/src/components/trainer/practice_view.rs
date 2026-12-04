@@ -33,6 +33,7 @@ pub struct PracticeViewProps {
     pub on_bookmark_last_case: Callback<()>,
     pub on_remove_last_case: Callback<()>,
     pub on_remove_last_time: Callback<()>,
+    pub on_invalidate_last_result: Callback<()>,
 }
 
 #[function_component(PracticeView)]
@@ -104,6 +105,14 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
         let cb = props.on_remove_last_time.clone();
         Callback::from(move |_| cb.emit(()))
     };
+    let on_invalidate_result = {
+        let cb = props.on_invalidate_last_result.clone();
+        Callback::from(move |_| cb.emit(()))
+    };
+    let last_result_invalidated = props
+        .results
+        .last()
+        .is_some_and(|result| result.invalidated);
     html! {
         <div id="practiceLayout" class="colFlex" style="display:flex;">
             <div id="casesBox" class="borderedContainer pad rowFlex center">
@@ -150,6 +159,7 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                 <div
                     id="timerDiv"
                     class="borderedContainer"
+                    tabindex="0"
                     onpointerdown={props.timer.on_pointer_down.clone()}
                     onpointerup={props.timer.on_pointer_up.clone()}
                     onpointermove={Callback::from(|event: PointerEvent| event.prevent_default())}
@@ -240,6 +250,14 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                             onclick={on_remove_case}
                         >
                             <MaterialIcon name="close" />
+                        </button>
+                        <button
+                            class="inlineButton"
+                            title={if last_result_invalidated { "Undo result invalidation" } else { "Mark last result invalid" }}
+                            aria-label={if last_result_invalidated { "Undo result invalidation" } else { "Mark last result invalid" }}
+                            onclick={on_invalidate_result}
+                        >
+                            <MaterialIcon name={if last_result_invalidated { "check" } else { "block" }} />
                         </button>
                         <button
                             class="inlineButton"

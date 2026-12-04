@@ -109,6 +109,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     on_bookmark_last_case={ctrl.on_bookmark_last_case}
                     on_remove_last_case={ctrl.on_remove_last_case}
                     on_remove_last_time={ctrl.on_remove_last_time}
+                    on_invalidate_last_result={ctrl.on_invalidate_last_result}
                 />
             }
 

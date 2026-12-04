@@ -129,6 +129,9 @@ pub fn merge_remote_results(
                 case: result.case_id,
                 time: format_time(result.result_ms),
                 deleted: false,
+                hint_opened: result.hint_opened,
+                invalidated: result.invalidated,
+                hint_opened_after: result.hint_opened_after,
                 updated_at: Some(result.updated_at),
             };
             by_id.insert(result.id, stored);
@@ -291,6 +294,7 @@ mod tests {
                 time: "0.002".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
             StoredResult {
                 id: "a".to_owned(),
@@ -300,6 +304,7 @@ mod tests {
                 time: "0.001".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
         ];
         results.sort_by(compare_results);
@@ -323,6 +328,7 @@ mod tests {
             time: "1.00".to_owned(),
             deleted: false,
             updated_at: None,
+            ..Default::default()
         };
         let tombstone = ResultSync {
             id: result.id.clone(),
@@ -330,6 +336,9 @@ mod tests {
             result_ms: result.ms,
             trainer_id: "trainer".to_owned(),
             case_id: result.case.clone(),
+            hint_opened: result.hint_opened,
+            invalidated: result.invalidated,
+            hint_opened_after: result.hint_opened_after,
             updated_at: "2026-01-02T00:00:00Z".to_owned(),
             deleted: true,
         };
@@ -348,6 +357,7 @@ mod tests {
                 time: "1.00".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
             StoredResult {
                 id: "remove".to_owned(),
@@ -357,6 +367,7 @@ mod tests {
                 time: "2.00".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
         ];
         let incoming = vec![
@@ -366,6 +377,9 @@ mod tests {
                 result_ms: 2000,
                 trainer_id: "trainer".to_owned(),
                 case_id: "1".to_owned(),
+                hint_opened: false,
+                invalidated: false,
+                hint_opened_after: false,
                 updated_at: "2026-01-02T00:00:00Z".to_owned(),
                 deleted: true,
             },
@@ -375,6 +389,9 @@ mod tests {
                 result_ms: 1500,
                 trainer_id: "trainer".to_owned(),
                 case_id: "2".to_owned(),
+                hint_opened: true,
+                invalidated: false,
+                hint_opened_after: true,
                 updated_at: "2026-01-02T00:00:00Z".to_owned(),
                 deleted: false,
             },
@@ -389,6 +406,8 @@ mod tests {
             merged[1].updated_at.as_deref(),
             Some("2026-01-02T00:00:00Z")
         );
+        assert!(merged[1].hint_opened);
+        assert!(merged[1].hint_opened_after);
     }
 
     #[test]
@@ -402,6 +421,9 @@ mod tests {
         assert_eq!(result.time, "3.10");
         assert!(result.id.is_empty());
         assert!(result.datetime.is_empty());
+        assert!(!result.hint_opened);
+        assert!(!result.invalidated);
+        assert!(!result.hint_opened_after);
     }
 
     #[test]
@@ -415,6 +437,7 @@ mod tests {
                 time: "1.00".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
             StoredResult {
                 id: "2".to_owned(),
@@ -424,6 +447,7 @@ mod tests {
                 time: "3.00".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
         ];
         let refs = items.iter().collect::<Vec<_>>();

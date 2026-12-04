@@ -160,6 +160,14 @@ pub fn stats_dialog(props: &StatsDialogProps) -> Html {
             .unwrap_or_else(|| props.case_id.clone())
     };
     let summary = compute_case_stats(&case_stats);
+    let hint_opened_count = case_stats
+        .iter()
+        .filter(|result| result.hint_opened || result.hint_opened_after)
+        .count();
+    let invalidated_count = case_stats
+        .iter()
+        .filter(|result| result.invalidated)
+        .count();
     let histogram_bin_count = summary.histogram_counts.len();
     let histogram_bin_width = 240.0 / histogram_bin_count.max(1) as f64;
     let histogram_range = summary.max - summary.min;
@@ -249,6 +257,16 @@ pub fn stats_dialog(props: &StatsDialogProps) -> Html {
                         <span class="statsSummaryPill" title="Number of results">
                             <MaterialIcon name="format_list_numbered" />
                             <b>{summary.count}</b>
+                        </span>
+                        <span class="statsSummaryPill" title="Results with a hint opened before, during, or after the solve">
+                            <MaterialIcon name="format_list_numbered" />
+                            <span class="statsSummarySymbol" aria-hidden="true">{"?"}</span>
+                            <b>{hint_opened_count}</b>
+                        </span>
+                        <span class="statsSummaryPill" title="Invalidated results">
+                            <MaterialIcon name="format_list_numbered" />
+                            <MaterialIcon name="block" />
+                            <b>{invalidated_count}</b>
                         </span>
                         <span class="statsSummaryPill" title="Mean result">
                             <MaterialIcon name="functions" />
@@ -392,6 +410,9 @@ pub fn stats_dialog(props: &StatsDialogProps) -> Html {
                                             }
                                         </button>
                                     </th>
+                                    <th class="statsFlagHeading" title="Hint opened before or during the solve">{"Hint opened"}</th>
+                                    <th class="statsFlagHeading" title="Result marked invalid">{"Invalidated"}</th>
+                                    <th class="statsFlagHeading" title="Hint opened directly after the solve">{"Hint after"}</th>
                                     <th class="statsDeleteHeading"><span class="srOnly">{"Delete"}</span></th>
                                 </tr>
                             </thead>
@@ -417,6 +438,9 @@ pub fn stats_dialog(props: &StatsDialogProps) -> Html {
                                                 <span class="statsDatetimeShort">{date}</span>
                                             </td>
                                             <td class="statsResultTime">{format_result_seconds(result.ms)}</td>
+                                            <td class="statsFlagCell">{if result.hint_opened { "Yes" } else { "No" }}</td>
+                                            <td class="statsFlagCell">{if result.invalidated { "Yes" } else { "No" }}</td>
+                                            <td class="statsFlagCell">{if result.hint_opened_after { "Yes" } else { "No" }}</td>
                                             <td class="statsDeleteCell">
                                                 <button
                                                     type="button"

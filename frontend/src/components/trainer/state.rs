@@ -28,6 +28,38 @@ fn last_solve_deletion_message(case_name: &str, result_time: &str) -> String {
     format!("Delete the last solve?\n\nCase: {case_name}\nResult time: {result_time}")
 }
 
+fn invalidate_last_solve_message() -> &'static str {
+    "Mark the last solve as invalid?"
+}
+
+fn focus_timer_after_render() {
+    Timeout::new(0, || {
+        if let Some(timer) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.query_selector("#timerDiv").ok())
+            .flatten()
+        {
+            let _ = timer.unchecked_into::<web_sys::HtmlElement>().focus();
+        }
+    })
+    .forget();
+}
+
+fn update_latest_result(
+    mut results: Vec<StoredResult>,
+    update: impl FnOnce(&mut StoredResult),
+) -> Option<Vec<StoredResult>> {
+    let result = results.last_mut()?;
+    update(result);
+    result.updated_at = Some(
+        Date::new_0()
+            .to_iso_string()
+            .as_string()
+            .unwrap_or_default(),
+    );
+    Some(results)
+}
+
 pub struct TrainerController {
     pub bundle: Rc<TrainerBundle>,
     pub cases_by_id: Rc<BTreeMap<String, TrainerCase>>,
@@ -93,6 +125,7 @@ pub struct TrainerController {
     pub on_bookmark_last_case: Callback<()>,
     pub on_remove_last_case: Callback<()>,
     pub on_remove_last_time: Callback<()>,
+    pub on_invalidate_last_result: Callback<()>,
     pub on_update_settings: Callback<serde_json::Value>,
     pub on_toggle_search_open: Callback<()>,
     pub on_search_query_change: Callback<String>,
@@ -122,6 +155,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     let recap_active = use_state(|| false);
     let recap_saved = use_state(|| None::<RecapProgress>);
     let active_case = use_state(|| None::<TrainerCase>);
+    let active_case_hint_opened = use_state(|| false);
     let mode = use_state(|| Mode::Select);
     let stored_results = use_state(Vec::<StoredResult>::new);
     let dialog = use_state(|| Dialog::None);
@@ -442,6 +476,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let stored_results = stored_results.clone();
         let settings_ref = settings_ref.clone();
         let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
         let current_scramble = current_scramble.clone();
         let bundle = bundle.clone();
         let recap_saved = recap_saved.clone();
@@ -495,6 +530,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                                 &bundle.selection_key,
                             ));
                             active_case.set(Some(case));
+                            active_case_hint_opened.set(false);
                         }
                     } else {
                         mode.set(Mode::Select);
@@ -543,12 +579,14 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let recap_active = recap_active.clone();
         let recap_saved = recap_saved.clone();
         let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
         let current_scramble = current_scramble.clone();
         let stored_results = stored_results.clone();
         let settings = settings.clone();
         let bundle = bundle.clone();
         let selection_key = selection_storage_key.clone();
         Callback::from(move |_| {
+            active_case_hint_opened.set(false);
             if selected.is_empty() {
                 return;
             }
@@ -595,6 +633,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let last_case = last_case.clone();
         let last_scramble = last_scramble.clone();
         let current_scramble = current_scramble.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
         Callback::from(move |ms: i64| {
             if let Some(case) = active_case.as_ref() {
                 last_case.set(Some(case.clone()));
@@ -611,6 +650,9 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                     case: case.case_id.clone(),
                     time: results::format_time(ms),
                     deleted: false,
+                    hint_opened: *active_case_hint_opened,
+                    invalidated: false,
+                    hint_opened_after: false,
                     updated_at: Some(now),
                 });
                 stored_results.set(next.clone());
@@ -619,6 +661,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                     put_stored_results(key, next, Vec::new()).await;
                 });
             }
+            active_case_hint_opened.set(false);
             choose_case.emit(());
         })
     };
@@ -632,11 +675,13 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let recap_active = recap_active.clone();
         let cases_by_id = cases_by_id.clone();
         let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
         let current_scramble = current_scramble.clone();
         let settings = settings.clone();
         let bundle = bundle.clone();
         let recap_saved = recap_saved.clone();
         Callback::from(move |_| {
+            active_case_hint_opened.set(false);
             if selected.is_empty() {
                 return;
             }
@@ -696,9 +741,11 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let settings = settings.clone();
         let cases_by_id = cases_by_id.clone();
         let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
         let current_scramble = current_scramble.clone();
         let bundle = bundle.clone();
         Callback::from(move |_| {
+            active_case_hint_opened.set(false);
             recap_active.set(false);
             if let Some(window) = web_sys::window() {
                 if let Ok(history) = window.history() {
@@ -986,7 +1033,17 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     let on_open_hint_for_case = {
         let hint_open = hint_open.clone();
         let hint_case = hint_case.clone();
+        let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
+        let mode = mode.clone();
         Callback::from(move |case: TrainerCase| {
+            if *mode == Mode::Practice
+                && active_case
+                    .as_ref()
+                    .is_some_and(|active| active.case_id == case.case_id)
+            {
+                active_case_hint_opened.set(true);
+            }
             hint_case.set(Some(case));
             hint_open.set(true);
         })
@@ -1004,17 +1061,60 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
 
     let on_open_last_hint = {
         let last_case = last_case.clone();
-        let on_open_hint_for_case = on_open_hint_for_case.clone();
+        let hint_open = hint_open.clone();
+        let hint_case = hint_case.clone();
+        let stored_results = stored_results.clone();
+        let times_key = times_storage_key.clone();
         Callback::from(move |_| {
             if let Some(case) = last_case.as_ref() {
-                on_open_hint_for_case.emit(case.clone());
+                if let Some(next) = update_latest_result((*stored_results).clone(), |result| {
+                    result.hint_opened_after = true;
+                }) {
+                    stored_results.set(next.clone());
+                    let key = times_key.clone();
+                    spawn_local(async move {
+                        put_stored_results(key, next, Vec::new()).await;
+                    });
+                }
+                hint_case.set(Some(case.clone()));
+                hint_open.set(true);
             }
+        })
+    };
+
+    let on_invalidate_last_result = {
+        let stored_results = stored_results.clone();
+        let times_key = times_storage_key.clone();
+        Callback::from(move |_| {
+            let Some(was_invalidated) = stored_results.last().map(|result| result.invalidated)
+            else {
+                return;
+            };
+            if !was_invalidated && !confirm_destructive_action(invalidate_last_solve_message()) {
+                return;
+            }
+            let Some(next) = update_latest_result((*stored_results).clone(), |result| {
+                result.invalidated = !was_invalidated;
+            }) else {
+                return;
+            };
+            stored_results.set(next.clone());
+            let key = times_key.clone();
+            spawn_local(async move {
+                put_stored_results(key, next, Vec::new()).await;
+            });
         })
     };
 
     let on_close_hint = {
         let hint_open = hint_open.clone();
-        Callback::from(move |_| hint_open.set(false))
+        let mode = mode.clone();
+        Callback::from(move |_| {
+            hint_open.set(false);
+            if *mode == Mode::Practice {
+                focus_timer_after_render();
+            }
+        })
     };
 
     let on_step_hint = {
@@ -1136,8 +1236,18 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let hint_case = hint_case.clone();
         let stats_case_id = stats_case_id.clone();
         let cases_by_id = cases_by_id.clone();
+        let active_case = active_case.clone();
+        let active_case_hint_opened = active_case_hint_opened.clone();
+        let mode = mode.clone();
         Callback::from(move |_| {
             if let Some(case) = cases_by_id.get(stats_case_id.as_str()) {
+                if *mode == Mode::Practice
+                    && active_case
+                        .as_ref()
+                        .is_some_and(|active| active.case_id == case.case_id)
+                {
+                    active_case_hint_opened.set(true);
+                }
                 prepare_modal_switch();
                 dialog.set(Dialog::None);
                 hint_case.set(Some(case.clone()));
@@ -1171,6 +1281,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         let on_switch_to_train = on_switch_to_train.clone();
         let on_open_active_hint = on_open_active_hint.clone();
         let on_open_last_hint = on_open_last_hint.clone();
+        let on_close_hint = on_close_hint.clone();
         let on_bookmark_last_case = on_bookmark_last_case.clone();
         let on_remove_last_case = on_remove_last_case.clone();
         let on_remove_last_time = on_remove_last_time.clone();
@@ -1190,7 +1301,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                 if *dialog != Dialog::None {
                     dialog.set(Dialog::None);
                 } else if *hint_open {
-                    hint_open.set(false);
+                    on_close_hint.emit(());
                 } else if timer.running {
                     timer.abort.emit(());
                 }
@@ -1485,6 +1596,7 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         on_bookmark_last_case,
         on_remove_last_case,
         on_remove_last_time,
+        on_invalidate_last_result,
         on_update_settings,
         on_toggle_search_open,
         on_search_query_change,
@@ -1500,13 +1612,21 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
 
 #[cfg(test)]
 mod tests {
-    use super::last_solve_deletion_message;
+    use super::{invalidate_last_solve_message, last_solve_deletion_message};
 
     #[test]
     fn last_solve_deletion_message_identifies_the_solve() {
         assert_eq!(
             last_solve_deletion_message("T Perm", "12.34"),
             "Delete the last solve?\n\nCase: T Perm\nResult time: 12.34"
+        );
+    }
+
+    #[test]
+    fn invalidation_requires_explicit_confirmation() {
+        assert_eq!(
+            invalidate_last_solve_message(),
+            "Mark the last solve as invalid?"
         );
     }
 }

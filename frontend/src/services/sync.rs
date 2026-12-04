@@ -502,6 +502,9 @@ async fn sync_once(force: bool) -> SyncOutcome {
                         result_ms: result.ms,
                         trainer_id: trainer.trainer_id.clone(),
                         case_id: result.case,
+                        hint_opened: result.hint_opened,
+                        invalidated: result.invalidated,
+                        hint_opened_after: result.hint_opened_after,
                         updated_at: result.updated_at.unwrap_or_else(|| updated_at.clone()),
                         deleted: result.deleted,
                     }));
@@ -799,6 +802,9 @@ mod tests {
             result_ms: 1,
             trainer_id: "trainer".to_owned(),
             case_id: "case".to_owned(),
+            hint_opened: false,
+            invalidated: false,
+            hint_opened_after: false,
             updated_at: "2026-01-01T00:00:00Z".to_owned(),
             deleted: false,
         };
@@ -823,6 +829,7 @@ mod tests {
                 time: "1.00".to_owned(),
                 deleted: false,
                 updated_at: Some("2026-01-01T00:00:00Z".to_owned()),
+                ..Default::default()
             },
             StoredResult {
                 id: "new".to_owned(),
@@ -832,6 +839,7 @@ mod tests {
                 time: "1.20".to_owned(),
                 deleted: false,
                 updated_at: Some("2026-01-03T00:00:00Z".to_owned()),
+                ..Default::default()
             },
             StoredResult {
                 id: "legacy".to_owned(),
@@ -841,6 +849,7 @@ mod tests {
                 time: "1.50".to_owned(),
                 deleted: false,
                 updated_at: None,
+                ..Default::default()
             },
         ];
 

@@ -41,6 +41,12 @@ pub struct StoredResult {
     pub time: String,
     #[serde(default)]
     pub deleted: bool,
+    #[serde(default)]
+    pub hint_opened: bool,
+    #[serde(default)]
+    pub invalidated: bool,
+    #[serde(default)]
+    pub hint_opened_after: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,
 }

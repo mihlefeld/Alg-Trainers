@@ -155,6 +155,12 @@ pub struct ResultSync<Id = String, Ts = String> {
     pub result_ms: i64,
     pub trainer_id: String,
     pub case_id: String,
+    #[serde(default)]
+    pub hint_opened: bool,
+    #[serde(default)]
+    pub invalidated: bool,
+    #[serde(default)]
+    pub hint_opened_after: bool,
     pub updated_at: Ts,
     pub deleted: bool,
 }
@@ -182,5 +188,25 @@ mod tests {
         assert!(value.get("user_id").is_none());
         assert!(value.get("wca_id").is_none());
         assert!(value.get("email").is_none());
+    }
+
+    #[test]
+    fn legacy_result_sync_defaults_flags_to_false() {
+        let result = serde_json::from_str::<ResultSync>(
+            r#"{
+                "id":"00000000-0000-4000-8000-000000000000",
+                "datetime":"2026-01-01T00:00:00Z",
+                "result_ms":1000,
+                "trainer_id":"trainer",
+                "case_id":"case",
+                "updated_at":"2026-01-01T00:00:00Z",
+                "deleted":false
+            }"#,
+        )
+        .expect("deserialize legacy result sync");
+
+        assert!(!result.hint_opened);
+        assert!(!result.invalidated);
+        assert!(!result.hint_opened_after);
     }
 }
