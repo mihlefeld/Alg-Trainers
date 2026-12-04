@@ -36,13 +36,16 @@ pub fn pick_initial_case_for_query(
     }
 }
 
-pub fn weighted_case(
+/// Unnormalized selection weight for each entry of `selected`, in the same order.
+/// Both case picking and the displayed probabilities are derived from these
+/// weights, so they always agree. Empty when `selected` is empty.
+fn case_weights(
     selected: &[String],
     results: &[StoredResult],
     settings: &serde_json::Value,
-) -> Option<String> {
+) -> Vec<f64> {
     if selected.is_empty() {
-        return None;
+        return Vec::new();
     }
 
     let count_weighting = settings
@@ -57,9 +60,6 @@ pub fn weighted_case(
         .get("weightedChoiceStd")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
-    if !count_weighting && !time_weighting && !std_weighting {
-        return selected.get(random_index(selected.len())).cloned();
-    }
 
     let metrics = selected
         .iter()
@@ -90,19 +90,24 @@ pub fn weighted_case(
         })
         .collect::<Vec<_>>();
     let maximum = metrics.iter().copied().fold(0.0_f64, f64::max);
-    let weights = if maximum > 0.0 {
+    if maximum > 0.0 {
         let floor = maximum / 5.0;
-        metrics
-            .iter()
-            .map(|weight| weight.max(floor))
-            .collect::<Vec<_>>()
+        metrics.iter().map(|weight| weight.max(floor)).collect()
     } else {
         vec![1.0; selected.len()]
-    };
+    }
+}
+
+pub fn weighted_case(
+    selected: &[String],
+    results: &[StoredResult],
+    settings: &serde_json::Value,
+) -> Option<String> {
+    let weights = case_weights(selected, results, settings);
     let total = weights.iter().sum::<f64>();
     let mut target = Math::random() * total;
-    for (index, weight) in weights.into_iter().enumerate() {
-        if target < weight {
+    for (index, weight) in weights.iter().enumerate() {
+        if target < *weight {
             return selected.get(index).cloned();
         }
         target -= weight;
@@ -115,69 +120,12 @@ pub fn case_probabilities(
     results: &[StoredResult],
     settings: &serde_json::Value,
 ) -> BTreeMap<String, f64> {
-    if selected.is_empty() {
-        return BTreeMap::new();
-    }
-    let weights = selected
-        .iter()
-        .map(|case_id| {
-            let case_results = results
-                .iter()
-                .filter(|result| &result.case == case_id)
-                .collect::<Vec<_>>();
-            let mut weight = 1.0_f64;
-            if settings
-                .get("weightedChoice")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(true)
-            {
-                weight *= (case_results.len() as f64 + 0.1).powf(-0.8);
-            }
-            if settings
-                .get("weightedChoiceTime")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false)
-            {
-                let mean = case_results
-                    .iter()
-                    .map(|result| result.ms as f64)
-                    .sum::<f64>()
-                    / case_results.len().max(1) as f64;
-                weight *= mean.max(1.0).powf(0.8);
-            }
-            if settings
-                .get("weightedChoiceStd")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false)
-                && case_results.len() > 1
-            {
-                let mean = case_results
-                    .iter()
-                    .map(|result| result.ms as f64)
-                    .sum::<f64>()
-                    / case_results.len() as f64;
-                let std = (case_results
-                    .iter()
-                    .map(|result| (result.ms as f64 - mean).powi(2))
-                    .sum::<f64>()
-                    / case_results.len() as f64)
-                    .sqrt();
-                weight *= std.max(1.0);
-            }
-            weight
-        })
-        .collect::<Vec<_>>();
+    let weights = case_weights(selected, results, settings);
     let total = weights.iter().sum::<f64>();
     selected
         .iter()
         .cloned()
-        .zip(weights.into_iter().map(|weight| {
-            if total > 0.0 {
-                weight / total
-            } else {
-                1.0 / selected.len() as f64
-            }
-        }))
+        .zip(weights.iter().map(|weight| weight / total))
         .collect()
 }
 
@@ -356,5 +304,38 @@ fn normalize_square_pair(pair: &mut (i32, i32)) {
     }
     while pair.1 < -6 {
         pair.1 += 12;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn result(case: &str, ms: i64) -> StoredResult {
+        StoredResult {
+            id: String::new(),
+            datetime: String::new(),
+            ms,
+            case: case.to_owned(),
+            time: String::new(),
+            deleted: false,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn displayed_probabilities_use_the_picker_weights() {
+        let selected = vec!["unseen".to_owned(), "slow".to_owned()];
+        let results = vec![result("slow", 5000)];
+        let settings = serde_json::json!({
+            "weightedChoice": false,
+            "weightedChoiceTime": true,
+        });
+        let probabilities = case_probabilities(&selected, &results, &settings);
+        // Unseen case has weight 0, so it is raised to max/5 (one fifth of the
+        // 5s case's weight, i.e. 1/6 of the total).
+        let expected = 1.0 / 6.0;
+        assert!((probabilities["unseen"] - expected).abs() < 1e-9);
+        assert!((probabilities.values().sum::<f64>() - 1.0).abs() < 1e-9);
     }
 }
