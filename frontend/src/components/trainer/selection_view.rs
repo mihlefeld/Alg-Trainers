@@ -6,12 +6,10 @@ use crate::logic::search::case_matches_search;
 use crate::logic::selection::compute_selection_metrics;
 use crate::logic::trainer_options::case_visibility;
 use crate::models::{Dialog, SavedSearchQuery, SelectionPreset, TrainerBundle, TrainerCase};
-use crate::Route;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use web_sys::MouseEvent;
 use yew::prelude::*;
-use yew_router::prelude::*;
 
 #[derive(Properties, PartialEq)]
 struct CaseCardProps {
@@ -114,7 +112,6 @@ pub struct SelectionViewProps {
 #[function_component(SelectionView)]
 pub fn selection_view(props: &SelectionViewProps) -> Html {
     let bundle = &props.bundle;
-    let navigator = use_navigator();
     let search_needle = props.search_query.trim().to_lowercase();
     let metrics = compute_selection_metrics(
         bundle,
@@ -196,10 +193,11 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                 title="Back to home"
                 aria-label="Back to home"
                 onclick={{
-                    let navigator = navigator.clone();
                     Callback::from(move |_| {
-                        if let Some(navigator) = navigator.as_ref() {
-                            navigator.push(&Route::Home);
+                        if let Some(window) = web_sys::window() {
+                            if let Ok(history) = window.history() {
+                                let _ = history.back();
+                            }
                         }
                     })
                 }}

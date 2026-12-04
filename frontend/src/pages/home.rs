@@ -2,6 +2,7 @@ use crate::components::material_icon::MaterialIcon;
 use crate::components::trainer::SettingsDialog;
 use crate::logic::{home_layout, recap, theme};
 use crate::models::{MeResponse, RecapProgress, TrainerSummary};
+use crate::navigation;
 use crate::services::api::{fetch_account_status, fetch_trainers, logout};
 use crate::services::pwa::isNavigatorOnline;
 use crate::services::settings::use_settings;
@@ -45,6 +46,7 @@ pub fn home() -> Html {
         let offline = offline.clone();
         let error = error.clone();
         use_effect_with((), move |_| {
+            navigation::mark_home();
             theme::set_body_background("var(--backgroundDarker)");
             spawn_local(async move {
                 match fetch_trainers().await {
@@ -168,9 +170,12 @@ pub fn home() -> Html {
     let on_jump_back_in = {
         let ongoing_recaps = (*ongoing_recaps).clone();
         let recap_chooser_open = recap_chooser_open.clone();
+        let navigator = navigator.clone();
         Callback::from(move |_| {
             if ongoing_recaps.len() == 1 {
-                open_recap(&ongoing_recaps[0].trainer_id);
+                if let Some(navigator) = navigator.as_ref() {
+                    open_recap(navigator, &ongoing_recaps[0].trainer_id);
+                }
             } else {
                 recap_chooser_open.set(!*recap_chooser_open);
             }
@@ -285,7 +290,14 @@ pub fn home() -> Html {
                                     <div class="home-recap-choice-row rowFlex">
                                         <button
                                             class="abutton home-recap-choice"
-                                            onclick={Callback::from(move |_| open_recap(&open_item.trainer_id))}
+                                            onclick={{
+                                                let navigator = navigator.clone();
+                                                Callback::from(move |_| {
+                                                    if let Some(navigator) = navigator.as_ref() {
+                                                        open_recap(navigator, &open_item.trainer_id);
+                                                    }
+                                                })
+                                            }}
                                         >
                                             <b>{item.trainer_name.clone()}</b>
                                             <span>
@@ -552,7 +564,10 @@ pub fn home() -> Html {
                                                     let trainer_id = entry.trainer_id.clone();
                                                     Callback::from(move |_| {
                                                         if let Some(navigator) = navigator.as_ref() {
-                                                            navigator.push(&Route::Trainer { id: trainer_id.clone() });
+                                                            navigator.push(&Route::Trainer {
+                                                                id: trainer_id.clone(),
+                                                            });
+                                                            navigation::mark_selection(&trainer_id);
                                                         }
                                                     })
                                                 }}
@@ -644,11 +659,15 @@ async fn load_ongoing_recaps(trainers: &[TrainerSummary], enabled: bool) -> Vec<
     recaps
 }
 
-fn open_recap(trainer_id: &str) {
+fn open_recap(navigator: &Navigator, trainer_id: &str) {
+    navigator.push(&Route::Trainer {
+        id: trainer_id.to_owned(),
+    });
+    navigation::mark_selection(trainer_id);
     if let Some(window) = web_sys::window() {
-        let _ = window
-            .location()
-            .set_href(&format!("/trainer/{trainer_id}?recap"));
+        if let Ok(history) = window.history() {
+            let _ = history.push_state_with_url(&JsValue::from_str("recap"), "", Some("?recap"));
+        }
     }
 }
 

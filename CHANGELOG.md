@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.13.1] - 2026-12-04
+
+### Fixed
+
+- Browser Back now consistently closes dialogs, leaves timer or algorithm
+  lookup views for selection, and leaves selection for the home page without
+  accumulating repeated history entries.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added

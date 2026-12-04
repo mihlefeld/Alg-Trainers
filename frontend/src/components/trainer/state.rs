@@ -771,17 +771,10 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
     };
 
     let on_back_to_selection = {
-        let mode = mode.clone();
         Callback::from(move |_| {
-            theme::set_body_background("var(--background)");
-            mode.set(Mode::Select);
             if let Some(window) = web_sys::window() {
                 if let Ok(history) = window.history() {
-                    let _ = history.push_state_with_url(
-                        &JsValue::from_str("select"),
-                        "",
-                        Some("?select"),
-                    );
+                    let _ = history.back();
                 }
             }
         })

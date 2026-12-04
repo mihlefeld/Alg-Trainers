@@ -1,6 +1,7 @@
 mod components;
 mod logic;
 mod models;
+mod navigation;
 mod pages;
 mod services;
 

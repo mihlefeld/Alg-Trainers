@@ -1,5 +1,5 @@
 use crate::models::{Dialog, SelectionPreset};
-use crate::{AlgSheetQuery, Route};
+use crate::{navigation, AlgSheetQuery, Route};
 use std::collections::BTreeMap;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -82,6 +82,7 @@ pub struct PresetsPanelProps {
 
 #[function_component(PresetsPanel)]
 pub fn presets_panel(props: &PresetsPanelProps) -> Html {
+    let navigator = use_navigator();
     let preset_name = use_state(String::new);
 
     let on_add_new = {
@@ -180,7 +181,28 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
                     let open_dialog = props.on_open_dialog.clone();
                     Callback::from(move |_| open_dialog.emit(Dialog::Hotkeys))
                 }}>{"Hotkeys"}</button>
-                <Link<Route, AlgSheetQuery> to={Route::AlgSheet} query={Some(AlgSheetQuery { algset: props.trainer_id.clone() })}>{"Algs lookup"}</Link<Route, AlgSheetQuery>>
+                <button
+                    class="linkButton"
+                    onclick={{
+                        let navigator = navigator.clone();
+                        let trainer_id = props.trainer_id.clone();
+                        Callback::from(move |_| {
+                            if let Some(navigator) = navigator.as_ref() {
+                                if navigator
+                                    .push_with_query(
+                                    &Route::AlgSheet,
+                                    &AlgSheetQuery { algset: trainer_id.clone() },
+                                    )
+                                    .is_ok()
+                                {
+                                    navigation::mark_alg_sheet(&trainer_id);
+                                }
+                            }
+                        })
+                    }}
+                >
+                    {"Algs lookup"}
+                </button>
                 <button class="linkButton" onclick={{
                     let open_dialog = props.on_open_dialog.clone();
                     Callback::from(move |_| open_dialog.emit(Dialog::Credits))

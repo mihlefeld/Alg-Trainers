@@ -1,19 +1,20 @@
 use crate::components::case_image::CaseImage;
 use crate::logic::{algs, cube_schemes, search, theme};
 use crate::models::{TrainerBundle, UserAlgState};
+use crate::navigation;
 use crate::services::api::fetch_trainer_bundle;
 use crate::services::settings::use_settings;
 use crate::services::storage::load_custom_algs;
-use crate::Route;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use yew_router::prelude::*;
+use yew_router::prelude::use_navigator;
 
 #[function_component(AlgSheetPage)]
 pub fn alg_sheet_page() -> Html {
+    let navigator = use_navigator();
     let bundle = use_state(|| None::<TrainerBundle>);
     let query = use_state(String::new);
     let custom_algs = use_state(BTreeMap::<String, Vec<UserAlgState>>::new);
@@ -35,6 +36,7 @@ pub fn alg_sheet_page() -> Html {
                 .strip_prefix("?algset=")
                 .unwrap_or("")
                 .to_owned();
+            navigation::ensure_alg_sheet_history(&id);
             spawn_local(async move {
                 if let Ok(value) = fetch_trainer_bundle(&id).await {
                     bundle.set(Some(value));
@@ -86,7 +88,19 @@ pub fn alg_sheet_page() -> Html {
         <main class="colFlex" style="align-items:center;width:100%;padding:0.5em;">
             <div class="rowFlex center" style="justify-content:space-between;width:min(80vw,62em);">
                 <h1>{format!("{} algorithms", bundle.title)}</h1>
-                <Link<Route> classes="abutton" to={Route::Trainer { id: bundle.trainer_id.clone() }}>{"Back"}</Link<Route>>
+                <button
+                    class="abutton"
+                    onclick={{
+                        let navigator = navigator.clone();
+                        Callback::from(move |_| {
+                            if let Some(navigator) = navigator.as_ref() {
+                                navigator.back();
+                            }
+                        })
+                    }}
+                >
+                    {"Back"}
+                </button>
             </div>
             <div class="borderedContainer pad rowFlex" style="width:min(80vw,62em);">
                 <input

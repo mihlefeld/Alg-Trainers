@@ -1,5 +1,6 @@
 use crate::components::trainer::LoadedTrainer;
 use crate::models::TrainerBundle;
+use crate::navigation;
 use crate::services::api::fetch_trainer_bundle;
 use crate::Route;
 use wasm_bindgen_futures::spawn_local;
@@ -15,6 +16,14 @@ pub struct TrainerPageProps {
 pub fn trainer_page(props: &TrainerPageProps) -> Html {
     let bundle = use_state(|| None::<TrainerBundle>);
     let error = use_state(|| None::<String>);
+
+    {
+        let id = props.id.clone();
+        use_effect_with(id.clone(), move |_| {
+            navigation::ensure_trainer_history(&id);
+            || ()
+        });
+    }
 
     {
         let bundle = bundle.clone();

@@ -94,6 +94,9 @@ IP-aware rate limits.
 - The home page can be edited to reorder or hide puzzle sections and trainers.
   Its personalized layout is stored with synced settings, and the edit control
   indicates newly added trainers until editing is opened.
+- Browser history stays shallow: dialogs close first, then timer views return
+  to selection, selections return home, and algorithm lookup returns to the
+  current selection. Direct links are normalized to the same back path.
 - The runtime image does not expose the previous JavaScript trainer routes.
 
 ## Cube colors
