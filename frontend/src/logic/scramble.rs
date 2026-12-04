@@ -51,7 +51,7 @@ fn case_weights(
     let count_weighting = settings
         .get("weightedChoice")
         .and_then(serde_json::Value::as_bool)
-        .unwrap_or(true);
+        .unwrap_or(false);
     let time_weighting = settings
         .get("weightedChoiceTime")
         .and_then(serde_json::Value::as_bool)
