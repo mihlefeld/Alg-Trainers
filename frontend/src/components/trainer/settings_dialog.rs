@@ -133,8 +133,7 @@ pub fn settings_dialog(props: &SettingsDialogProps) -> Html {
                             .and_then(serde_json::Value::as_bool)
                             .unwrap_or(
                                 key == "enableHoldDelay"
-                                    || key == "saveRecapProgress"
-                                    || key == "weightedChoiceTime",
+                                    || key == "saveRecapProgress",
                             );
                         let next = settings.clone();
                         let on_update = on_update.clone();

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## [0.11.1] - 2026-12-04
+
+### Fixed
+
+- Shown case probabilities now match how the next case is actually picked
+  when weighted choice is enabled, including the minimum weight given to
+  cases with little or no data.
+- The "Weighted choice (Mean time)" setting now appears off by default, matching
+  how it is applied when no value is saved.
+
 ## [0.11.0] - 2026-11-29
 
 ### Changed
