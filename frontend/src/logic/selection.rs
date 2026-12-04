@@ -207,26 +207,57 @@ pub fn ordered_visible_case_ids(
         .collect::<BTreeMap<_, _>>();
     let mut seen = BTreeSet::new();
     let mut visible = Vec::new();
-    for group in &bundle.groups {
-        let group_enabled = bundle.algsets.iter().any(|algset| {
-            algset.groups.contains(&group.name)
-                && selected_algsets.get(&algset.name).copied().unwrap_or(true)
-        });
-        if !group_enabled {
+    for algset in &bundle.algsets {
+        if !selected_algsets.get(&algset.name).copied().unwrap_or(true) {
             continue;
         }
-        for case_id in &group.cases {
-            let Some(case) = cases_by_id.get(case_id.as_str()) else {
-                continue;
-            };
-            if case_matches_search(case, bundle, search_needle, search_cells, search_all_angles)
-                && seen.insert(case.case_id.clone())
-            {
-                visible.push(case.case_id.clone());
+        for group in bundle
+            .groups
+            .iter()
+            .filter(|group| algset.groups.contains(&group.name))
+        {
+            for case_id in &group.cases {
+                let Some(case) = cases_by_id.get(case_id.as_str()) else {
+                    continue;
+                };
+                if case_matches_search(case, bundle, search_needle, search_cells, search_all_angles)
+                    && seen.insert(case.case_id.clone())
+                {
+                    visible.push(case.case_id.clone());
+                }
             }
         }
     }
     visible
+}
+
+pub fn ordered_case_ids(bundle: &TrainerBundle) -> Vec<String> {
+    let known_cases = bundle
+        .cases
+        .iter()
+        .map(|case| case.case_id.as_str())
+        .collect::<BTreeSet<_>>();
+    let mut seen = BTreeSet::new();
+    let mut ordered = Vec::new();
+    for algset in &bundle.algsets {
+        for group in bundle
+            .groups
+            .iter()
+            .filter(|group| algset.groups.contains(&group.name))
+        {
+            for case_id in &group.cases {
+                if known_cases.contains(case_id.as_str()) && seen.insert(case_id.clone()) {
+                    ordered.push(case_id.clone());
+                }
+            }
+        }
+    }
+    for case in &bundle.cases {
+        if seen.insert(case.case_id.clone()) {
+            ordered.push(case.case_id.clone());
+        }
+    }
+    ordered
 }
 
 pub fn step_visible_case_id(
@@ -439,6 +470,7 @@ mod tests {
     #[test]
     fn ordered_visible_cases_follow_display_order() {
         let bundle = sample_bundle();
+        assert_eq!(ordered_case_ids(&bundle), vec!["1", "2", "10", "3"]);
         let visible =
             ordered_visible_case_ids(&bundle, &BTreeMap::new(), "", &BTreeMap::new(), true);
         assert_eq!(visible, vec!["1", "2", "10", "3"]);
@@ -452,6 +484,18 @@ mod tests {
         );
         assert_eq!(step_visible_case_id(&visible, "1", -1), None);
         assert_eq!(step_visible_case_id(&visible, "3", 1), None);
+    }
+
+    #[test]
+    fn ordered_cases_follow_algset_then_group_display_order() {
+        let mut bundle = sample_bundle();
+        bundle.algsets = vec![bundle.algsets[1].clone(), bundle.algsets[0].clone()];
+
+        assert_eq!(ordered_case_ids(&bundle), vec!["3", "1", "2", "10"]);
+        assert_eq!(
+            ordered_visible_case_ids(&bundle, &BTreeMap::new(), "", &BTreeMap::new(), true),
+            vec!["3", "1", "2", "10"]
+        );
     }
 
     #[test]

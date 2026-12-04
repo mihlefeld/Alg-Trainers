@@ -18,6 +18,7 @@
     background: currentColor;
     mask: var(--material-icon) center / contain no-repeat;
     -webkit-mask: var(--material-icon) center / contain no-repeat;
+    vertical-align: center;
 }
 
 .rowFlex {

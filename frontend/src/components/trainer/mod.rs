@@ -17,6 +17,7 @@ use crate::components::trainer::practice_view::PracticeView;
 use crate::components::trainer::selection_view::SelectionView;
 use crate::components::trainer::state::use_trainer_controller;
 use crate::components::trainer::stats_dialog::StatsDialog;
+use crate::logic::selection;
 use crate::models::{Dialog, Mode, TrainerBundle};
 use std::rc::Rc;
 use yew::prelude::*;
@@ -93,6 +94,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     presets={ctrl.presets}
                     results={ctrl.results.clone()}
                     cases_by_id={ctrl.cases_by_id.clone()}
+                    case_order={selection::ordered_case_ids(&ctrl.bundle)}
                     settings={ctrl.settings.clone()}
                     timer={ctrl.timer}
                     on_back_to_selection={ctrl.on_back_to_selection}
@@ -128,6 +130,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     on_hide_alg={ctrl.on_hide_alg}
                     on_delete_alg={ctrl.on_delete_alg}
                     on_reorder_alg={ctrl.on_reorder_alg}
+                    on_open_stats={ctrl.on_switch_to_stats}
                 />
             }
 
@@ -138,6 +141,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     cases_by_id={ctrl.cases_by_id}
                     on_close={ctrl.on_close_dialog.clone()}
                     on_delete_result={ctrl.on_delete_result}
+                    on_open_hint={ctrl.on_switch_to_hint}
                 />
             }
 

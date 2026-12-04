@@ -7,10 +7,15 @@ use yew::prelude::*;
 
 thread_local! {
     static IGNORE_MODAL_HISTORY_POP: Cell<bool> = const { Cell::new(false) };
+    static PENDING_MODAL_SWITCH: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(crate) fn take_modal_history_pop() -> bool {
     IGNORE_MODAL_HISTORY_POP.with(|ignore| ignore.replace(false))
+}
+
+pub(crate) fn prepare_modal_switch() {
+    PENDING_MODAL_SWITCH.with(|pending| pending.set(true));
 }
 
 #[derive(Properties, PartialEq)]
@@ -40,10 +45,16 @@ pub fn modal_dialog(props: &ModalDialogProps) -> Html {
                 let base_url = href.split('#').next().unwrap_or(&href);
                 format!("{base_url}#modal={id}")
             });
-            if history
-                .push_state_with_url(&JsValue::from_str(&marker), "", modal_url.as_deref())
-                .is_err()
-            {
+            let history_result = if PENDING_MODAL_SWITCH.with(|pending| pending.replace(false)) {
+                history.replace_state_with_url(
+                    &JsValue::from_str(&marker),
+                    "",
+                    modal_url.as_deref(),
+                )
+            } else {
+                history.push_state_with_url(&JsValue::from_str(&marker), "", modal_url.as_deref())
+            };
+            if history_result.is_err() {
                 return Box::new(|| {}) as Box<dyn FnOnce()>;
             }
 
@@ -65,8 +76,10 @@ pub fn modal_dialog(props: &ModalDialogProps) -> Html {
                     .as_deref()
                     == Some(&marker)
                 {
-                    IGNORE_MODAL_HISTORY_POP.with(|ignore| ignore.set(true));
-                    let _ = cleanup_history.back();
+                    if !PENDING_MODAL_SWITCH.with(Cell::get) {
+                        IGNORE_MODAL_HISTORY_POP.with(|ignore| ignore.set(true));
+                        let _ = cleanup_history.back();
+                    }
                 }
             }) as Box<dyn FnOnce()>
         });

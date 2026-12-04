@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-04
+
+### Added
+
+- Trainer practice results now follow catalog display order and the stats
+  dialog provides searchable, date-filtered, sortable, paginated result
+  details with individual deletion.
+- Case statistics include result count, mean, standard deviation, and range,
+  with icon-led summaries and switchable graph and table views.
+
+### Changed
+
+- Stats and hint dialogs can switch directly between each other for the
+  current case.
+- Result timestamps use the browser locale, display at minute precision, and
+  shorten to the local date on small screens.
+
+### Fixed
+
+- Case summary ordering now matches the selection view instead of case ID
+  ordering.
+
 ## [0.11.1] - 2026-12-04
 
 ### Fixed

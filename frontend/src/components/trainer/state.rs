@@ -1,4 +1,4 @@
-use crate::components::modal::take_modal_history_pop;
+use crate::components::modal::{prepare_modal_switch, take_modal_history_pop};
 use crate::components::trainer::timer::{use_trainer_timer, TrainerTimer};
 use crate::logic::{algs, cube_schemes, recap, results, scramble, search, selection, theme};
 use crate::models::{
@@ -86,6 +86,8 @@ pub struct TrainerController {
     pub on_delete_alg: Callback<String>,
     pub on_reorder_alg: Callback<(String, String)>,
     pub on_open_stats: Callback<String>,
+    pub on_switch_to_hint: Callback<()>,
+    pub on_switch_to_stats: Callback<()>,
     pub on_clear_results: Callback<()>,
     pub on_delete_result: Callback<String>,
     pub on_bookmark_last_case: Callback<()>,
@@ -1128,6 +1130,35 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
             dialog.set(Dialog::Stats);
         })
     };
+    let on_switch_to_hint = {
+        let dialog = dialog.clone();
+        let hint_open = hint_open.clone();
+        let hint_case = hint_case.clone();
+        let stats_case_id = stats_case_id.clone();
+        let cases_by_id = cases_by_id.clone();
+        Callback::from(move |_| {
+            if let Some(case) = cases_by_id.get(stats_case_id.as_str()) {
+                prepare_modal_switch();
+                dialog.set(Dialog::None);
+                hint_case.set(Some(case.clone()));
+                hint_open.set(true);
+            }
+        })
+    };
+    let on_switch_to_stats = {
+        let dialog = dialog.clone();
+        let hint_open = hint_open.clone();
+        let hint_case = hint_case.clone();
+        let stats_case_id = stats_case_id.clone();
+        Callback::from(move |_| {
+            if let Some(case) = hint_case.as_ref() {
+                prepare_modal_switch();
+                hint_open.set(false);
+                stats_case_id.set(case.case_id.clone());
+                dialog.set(Dialog::Stats);
+            }
+        })
+    };
 
     let on_key_down = {
         let timer = timer.clone();
@@ -1447,6 +1478,8 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         on_delete_alg,
         on_reorder_alg,
         on_open_stats,
+        on_switch_to_hint,
+        on_switch_to_stats,
         on_clear_results,
         on_delete_result,
         on_bookmark_last_case,

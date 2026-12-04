@@ -21,6 +21,11 @@ img#boxImg {
     text-align: center;
 }
 
+.hintStatsButton {
+    flex-shrink: 0;
+    font: inherit;
+}
+
 textarea:disabled {
     background-color: var(--background);
     color: var(--text);
@@ -59,8 +64,7 @@ textarea:enabled {
     box-sizing: border-box;
     height: min(60em, 95vh);
     width: min(45em, 95vw);
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
 }
 
 .statsDialogContent {
@@ -77,21 +81,92 @@ textarea:enabled {
     flex-shrink: 0;
 }
 
-.statsDialogHeader h2 {
+.statsDialogTitle {
+    align-items: center;
+    display: flex;
+    gap: 0.5em;
+    justify-content: center;
+}
+
+.statsDialogTitle h2 {
     margin: 0.15em 0 0.35em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.statsCaseLink {
+    background: transparent;
+    border: 0;
+    color: var(--primaryBG);
+    cursor: pointer;
+    font: inherit;
+    font-weight: inherit;
+    padding: 0;
+    text-align: center;
+}
+
+.statsCaseLink:hover {
+    color: var(--primaryBGHover);
 }
 
 .statsSummary {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 0.35em 1em;
+    gap: 0.35em;
+}
+
+.statsSummaryPill {
+    align-items: center;
+    background: var(--primaryBG);
+    border-radius: 999px;
+    color: var(--primaryText);
+    display: inline-flex;
+    gap: 0.3em;
+    min-height: 2em;
+    padding: 0.2em 0.65em;
+    white-space: nowrap;
+}
+
+.statsDetails {
+    flex: 0 0 auto;
+    min-height: 0;
+}
+
+.statsTimesDetails[open] {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.statsTimesDetails[open]::details-content {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.statsDetails > summary {
+    background: var(--secondary);
+    border-radius: var(--borderRadius);
+    color: var(--secondaryText);
+    cursor: pointer;
+    flex-shrink: 0;
+    font-weight: bold;
+    margin: 0.15em 0;
+    padding: 0.45em 0.65em;
+    user-select: none;
+}
+
+.statsDetails[open] > summary {
+    background: var(--accent);
+    color: var(--accentText);
 }
 
 .statsVisualizations {
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.4em;
     width: 100%;
     min-width: 0;
@@ -101,31 +176,174 @@ textarea:enabled {
     display: block;
     box-sizing: border-box;
     width: 100%;
-    height: min(11em, 25vh);
-    min-height: 7em;
+    height: auto;
+    aspect-ratio: 280 / 130;
     background: var(--background);
 }
 
 .statsTimes {
-    flex: 1 1 auto;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.35em;
     width: 100%;
     min-width: 0;
-    min-height: 5em;
-    overflow-y: auto;
+    min-height: 0;
 }
 
-.statsTimeEntry {
-    display: block;
+.statsTableFilters {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: minmax(10em, 1fr) minmax(8em, 0.45fr) minmax(8em, 0.45fr);
+    gap: 0.35em;
     width: 100%;
-    box-sizing: border-box;
-    border: 0;
-    background: transparent;
-    color: inherit;
+}
+
+.statsTableFilters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1em;
+    min-width: 0;
+}
+
+.statsTableFilters label > span {
+    font-size: 0.75em;
+}
+
+.statsTableFilters input {
+    min-width: 0;
+    width: 100%;
+}
+
+.statsTableFilters input[type="date"] {
+    height: 2.2em;
+    padding: 0.3em 0.4em;
+    border: var(--borderWidth) solid var(--secondary);
+    border-radius: var(--borderRadius);
+    background: var(--background);
+    color: var(--text);
     font: inherit;
+    box-sizing: border-box;
+}
+
+.statsTableScroller {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.statsTable {
+    border-collapse: separate;
+    table-layout: fixed;
+    width: calc(100%);
+}
+
+.statsTable th {
+    color: var(--text);
+    font-size: 0.85em;
+    padding: 0.15em 0.3em;
     text-align: left;
-    padding: 0.15em 0;
+}
+
+.statsTable th:nth-child(1) {
+    width: 65%;
+}
+
+.statsTable th:nth-child(2) {
+    width: 25%;
+}
+
+.statsTable th:nth-child(3) {
+    width: 10%;
+}
+
+.statsTable th button {
+    background: transparent;
+    border: 0;
+    color: inherit;
     cursor: pointer;
+    font: inherit;
+    font-weight: bold;
+    padding: 0;
+    text-align: left;
+}
+
+.statsTable td {
+    background: var(--secondary);
+    color: var(--secondaryText);
+    padding: 0.45em 0.55em;
     overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+.statsTable td:first-child {
+    border-radius: var(--borderRadius) 0 0 var(--borderRadius);
+}
+
+.statsTable td:last-child {
+    border-radius: 0 var(--borderRadius) var(--borderRadius) 0;
+}
+
+.statsResultTime,
+.statsDeleteCell,
+.statsDeleteHeading {
+    text-align: center !important;
+}
+
+.statsResultTime {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.statsDeleteButton {
+    align-items: center;
+    color: var(--secondaryText);
+    display: inline-flex;
+    justify-content: center;
+}
+
+.statsDatetimeShort {
+    display: none;
+}
+
+.statsEmpty {
+    margin: 0.5em 0;
+    text-align: center;
+}
+
+.statsPagination {
+    align-items: center;
+    display: grid;
+    flex-shrink: 0;
+    gap: 0.5em;
+    grid-template-columns: 1fr auto 1fr;
+}
+
+.statsPagination > button:first-child {
+    justify-self: start;
+}
+
+.statsPagination > button:last-child {
+    justify-self: end;
+}
+
+.statsPagination > button {
+    font: inherit;
+}
+
+.statsPagination > button:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.srOnly {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
 }
 
 @media (max-width: 700px) {
@@ -141,9 +359,24 @@ textarea:enabled {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .statsVisualizations svg {
-        height: min(9em, 22vh);
-        min-height: 6em;
+    .statsVisualizations {
+        grid-template-columns: 1fr;
+    }
+
+    .statsTableFilters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statsTableFilters .statsSearch {
+        grid-column: 1 / -1;
+    }
+
+    .statsDatetimeFull {
+        display: none;
+    }
+
+    .statsDatetimeShort {
+        display: inline;
     }
 }
 

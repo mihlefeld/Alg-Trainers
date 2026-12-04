@@ -157,6 +157,7 @@ pub fn make_uuid() -> String {
 pub struct CaseStatsSummary {
     pub count: usize,
     pub mean: f64,
+    pub standard_deviation: f64,
     pub min: f64,
     pub max: f64,
     pub histogram_counts: Vec<usize>,
@@ -174,6 +175,11 @@ pub fn compute_case_stats(case_stats: &[&StoredResult]) -> CaseStatsSummary {
         0.0
     } else {
         times.iter().sum::<f64>() / times.len() as f64
+    };
+    let standard_deviation = if times.is_empty() {
+        0.0
+    } else {
+        (times.iter().map(|time| (*time - mean).powi(2)).sum::<f64>() / times.len() as f64).sqrt()
     };
     let raw_min = times.iter().copied().fold(f64::INFINITY, f64::min);
     let raw_max = times.iter().copied().fold(0.0_f64, f64::max);
@@ -214,6 +220,7 @@ pub fn compute_case_stats(case_stats: &[&StoredResult]) -> CaseStatsSummary {
     CaseStatsSummary {
         count: times.len(),
         mean,
+        standard_deviation,
         min: if times.is_empty() { 0.0 } else { raw_min },
         max: if times.is_empty() { 0.0 } else { raw_max },
         histogram_counts: counts,
@@ -226,6 +233,25 @@ pub fn compute_case_stats(case_stats: &[&StoredResult]) -> CaseStatsSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn case_stats_include_population_standard_deviation() {
+        let results = [
+            StoredResult {
+                ms: 1_000,
+                ..Default::default()
+            },
+            StoredResult {
+                ms: 3_000,
+                ..Default::default()
+            },
+        ];
+
+        let summary = compute_case_stats(&results.iter().collect::<Vec<_>>());
+
+        assert_eq!(summary.mean, 2.0);
+        assert_eq!(summary.standard_deviation, 1.0);
+    }
 
     #[test]
     fn legacy_result_identity_and_sequence_are_deterministic() {

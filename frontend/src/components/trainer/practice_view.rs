@@ -18,6 +18,7 @@ pub struct PracticeViewProps {
     pub presets: BTreeMap<String, SelectionPreset>,
     pub results: Vec<StoredResult>,
     pub cases_by_id: Rc<BTreeMap<String, TrainerCase>>,
+    pub case_order: Vec<String>,
     pub settings: serde_json::Value,
     pub timer: TrainerTimer,
     pub on_back_to_selection: Callback<()>,
@@ -176,7 +177,8 @@ pub fn practice_view(props: &PracticeViewProps) -> Html {
                         </button>
                     </div>
                     <div id="times" class="colFlex">
-                        { for props.cases_by_id.values().filter_map(|case| {
+                        { for props.case_order.iter().filter_map(|case_id| {
+                            let case = props.cases_by_id.get(case_id)?;
                             let case_results = props.results.iter()
                                 .filter(|result| result.case == case.case_id)
                                 .collect::<Vec<_>>();

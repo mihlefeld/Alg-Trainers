@@ -89,6 +89,7 @@ pub struct HintDialogProps {
     pub on_hide_alg: Callback<DisplayAlg>,
     pub on_delete_alg: Callback<String>,
     pub on_reorder_alg: Callback<(String, String)>,
+    pub on_open_stats: Callback<()>,
 }
 
 #[function_component(HintDialog)]
@@ -140,6 +141,10 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
         let cb = props.on_next.clone();
         Callback::from(move |_| cb.emit(()))
     };
+    let on_open_stats = {
+        let cb = props.on_open_stats.clone();
+        Callback::from(move |_| cb.emit(()))
+    };
 
     html! {
         <ModalDialog id="hintWindow" class="colFlex" on_close={props.on_close.clone()}>
@@ -154,7 +159,17 @@ pub fn hint_dialog(props: &HintDialogProps) -> Html {
                         <CaseImage svg={svg.clone()} colors={props.cube_colors.clone()} style="width:16em;" />
                     }
                 </div>
-                <div class="borderedContainer rowFlex center pad hintCaseSetup">{case.setup.as_deref().unwrap_or("")}</div>
+                <div class="borderedContainer rowFlex center pad hintCaseSetup">
+                    <span style="flex-grow:1;">{case.setup.as_deref().unwrap_or("")}</span>
+                    <button
+                        class="abutton iconButton hintStatsButton"
+                        onclick={on_open_stats}
+                        title="View statistics"
+                        aria-label="View statistics"
+                    >
+                        <MaterialIcon name="bar_chart" />
+                    </button>
+                </div>
                 <div class="borderedContainer grow colFlex algList">
                     {for {
                         let mut items = display_algs(case, &props.custom_algs);
