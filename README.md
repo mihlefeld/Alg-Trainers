@@ -72,11 +72,12 @@ IP-aware rate limits.
 - On a trainer's first visit, every algset is active and the first two cases in
   catalog display order form a demonstration selection. Later visits retain
   the user's saved case and algset choices.
-- Trainers can save named text and diagram search queries in synced settings.
+- Trainers and algorithm sheets can save named text and diagram search queries in synced settings.
   A per-trainer default query activates automatically when the trainer opens;
   the built-in "No filter" option represents the unfiltered state.
 - Trainer case groups are grouped beneath their algset headers and can be
-  switched to a compact, wrapping row layout in Styling settings.
+  switched to a compact, wrapping row layout in Styling settings on selection
+  views and algorithm sheets.
 - Case names and images have catalog-defined visibility defaults that can be
   overridden per trainer. At least one representation always remains visible.
 - Practice result summaries follow the trainer selection display order. The

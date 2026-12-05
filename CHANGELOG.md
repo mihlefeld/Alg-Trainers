@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed
+
+- Docker frontend builds now cache Trunk's downloaded `wasm-bindgen` tooling
+  across rebuilds.
+
+## [0.15.0] - 2026-12-05
+
+### Added
+
+- The algorithm sheet now matches the selection view styling more closely,
+  includes fixed back and settings controls, opens case hints from context
+  menu, provides the full text and diagram search panel with saved queries,
+  respects the compact case-group layout setting, and includes primary-bordered
+  algorithm containers that copy an algorithm when clicked.
+
+### Fixed
+
+- Loaded the algorithm sheet stylesheet so its layout and control styles apply.
+
 ## [0.14.0] - 2026-12-05
 
 ### Added

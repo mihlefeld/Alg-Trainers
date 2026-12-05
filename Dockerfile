@@ -26,6 +26,13 @@ RUN set -eu; \
       "https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-${target}.tar.gz" \
       | tar -xz -C /usr/local/bin; \
     trunk --version
+RUN --mount=type=cache,id=alg-trainers-wasm-bindgen-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=alg-trainers-wasm-bindgen-git,target=/usr/local/cargo/git \
+    set -eu; \
+    wasm_bindgen_version="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;q;}' Cargo.lock)"; \
+    test -n "$wasm_bindgen_version"; \
+    cargo install wasm-bindgen-cli --locked --version "$wasm_bindgen_version"; \
+    wasm-bindgen --version
 RUN --mount=type=cache,id=alg-trainers-frontend-target,target=/app/target \
     --mount=type=cache,id=alg-trainers-frontend-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=alg-trainers-frontend-git,target=/usr/local/cargo/git \
@@ -36,7 +43,8 @@ FROM frontend-tools AS frontend-builder
 COPY shared shared
 COPY frontend frontend
 COPY Trunk.toml Trunk.toml
-RUN --mount=type=cache,id=alg-trainers-frontend-target,target=/app/target \
+RUN --mount=type=cache,id=alg-trainers-trunk-cache,target=/root/.cache/trunk \
+    --mount=type=cache,id=alg-trainers-frontend-target,target=/app/target \
     --mount=type=cache,id=alg-trainers-frontend-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=alg-trainers-frontend-git,target=/usr/local/cargo/git \
     cd frontend && trunk build --release

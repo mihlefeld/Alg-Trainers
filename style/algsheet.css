@@ -8,6 +8,52 @@
     grid-column: 1 / -1;
 }
 
+.algsheetAlgset,
+.algsheetGroup {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+
+.algsheetAlgset,
+.algsheetAlgsetGroups,
+.algsheetGroupCases {
+    width: 100%;
+}
+
+.algsheetGroup {
+    flex: 0 0 auto;
+    width: min(100%, var(--algsheet-group-width));
+    max-width: 100%;
+    align-self: flex-start;
+}
+
+.algsheetAlgsetGroups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+
+.algsheetAlgsetGroupsCompact {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.algsheetGroupCases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em;
+}
+
+.algsheetCase {
+    box-sizing: border-box;
+    width: min(18em, 100%);
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
 .caseName {
     background: var(--accent);
     color: var(--accentText);
@@ -30,4 +76,48 @@
     text-align: center;
     border-radius: 0.3em;
     margin-top: 0.1em;
+}
+
+#algSheetLayout {
+    margin: 0.5em 0;
+}
+
+.algSheetHeader {
+    justify-content: center;
+    width: min(80vw, 62em);
+}
+
+.algSheetHeader h1 {
+    margin: 0.2em 0;
+    text-align: center;
+}
+
+.algSheetSearch {
+    width: min(80vw, 62em);
+}
+
+.algsheetAlg {
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+}
+
+.algsheetAlg:hover {
+    filter: brightness(var(--hoverBrightness));
+}
+
+@media (max-width: 700px) {
+    #algSheetLayout {
+        margin: 0.25em 0;
+    }
+
+    .algSheetHeader h1 {
+        font-size: 1.35em;
+        line-height: 1.15;
+    }
+
+    .algSheetSearch {
+        width: 100%;
+    }
 }

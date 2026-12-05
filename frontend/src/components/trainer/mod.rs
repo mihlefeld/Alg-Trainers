@@ -12,7 +12,6 @@ mod stats_view;
 mod timer;
 
 use crate::components::trainer::credits_dialog::CreditsDialog;
-use crate::components::trainer::hint_dialog::HintDialog;
 use crate::components::trainer::hotkeys_dialog::HotkeysDialog;
 use crate::components::trainer::practice_view::PracticeView;
 use crate::components::trainer::selection_view::SelectionView;
@@ -24,6 +23,8 @@ use crate::models::{Dialog, Mode, TrainerBundle};
 use std::rc::Rc;
 use yew::prelude::*;
 
+pub use hint_dialog::HintDialog;
+pub use search_panel::SearchPanel;
 pub use settings_dialog::SettingsDialog;
 
 #[derive(Properties, PartialEq)]
