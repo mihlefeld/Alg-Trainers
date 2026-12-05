@@ -12,6 +12,7 @@ pub(crate) fn practice_state(query: &str) -> Option<&'static str> {
     match query {
         "?recap" => Some("recap"),
         "?train" => Some("train"),
+        "?stats" => Some("stats"),
         _ => None,
     }
 }

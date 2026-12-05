@@ -107,6 +107,8 @@ pub struct TrainerController {
     pub on_add_preset_to_selection: Callback<SelectionPreset>,
     pub on_remove_preset_from_selection: Callback<SelectionPreset>,
     pub on_save_preset: Callback<String>,
+    pub on_save_preset_data: Callback<(String, SelectionPreset)>,
+    pub on_open_trainer_stats: Callback<()>,
     pub on_delete_preset: Callback<String>,
     pub on_open_hint_for_case: Callback<TrainerCase>,
     pub on_open_active_hint: Callback<()>,
@@ -532,6 +534,10 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
                             active_case.set(Some(case));
                             active_case_hint_opened.set(false);
                         }
+                    } else if state == "?stats" {
+                        mode.set(Mode::Stats);
+                        recap_active.set(false);
+                        theme::set_body_background("var(--background)");
                     } else {
                         mode.set(Mode::Select);
                         recap_active.set(false);
@@ -910,6 +916,28 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
             );
             presets.set(next.clone());
             save_presets(&selection_key, next);
+        })
+    };
+
+    let on_save_preset_data = {
+        let presets = presets.clone();
+        let selection_key = selection_storage_key.clone();
+        Callback::from(move |(name, preset): (String, SelectionPreset)| {
+            let mut next = (*presets).clone();
+            next.insert(name, preset);
+            presets.set(next.clone());
+            save_presets(&selection_key, next);
+        })
+    };
+
+    let on_open_trainer_stats = {
+        let mode = mode.clone();
+        Callback::from(move |_| {
+            if let Some(history) = web_sys::window().and_then(|window| window.history().ok()) {
+                let _ =
+                    history.push_state_with_url(&JsValue::from_str("stats"), "", Some("?stats"));
+            }
+            mode.set(Mode::Stats);
         })
     };
 
@@ -1571,6 +1599,8 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         on_add_preset_to_selection,
         on_remove_preset_from_selection,
         on_save_preset,
+        on_save_preset_data,
+        on_open_trainer_stats,
         on_delete_preset,
         on_open_hint_for_case,
         on_open_active_hint,

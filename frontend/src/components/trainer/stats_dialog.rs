@@ -73,7 +73,7 @@ fn browser_locale() -> String {
         .unwrap_or_else(|| "en-US".to_owned())
 }
 
-fn locale_datetime(datetime: &str, date_only: bool) -> String {
+pub(super) fn locale_datetime(datetime: &str, date_only: bool) -> String {
     let date = Date::new(&JsValue::from_str(datetime));
     if !date.get_time().is_finite() {
         return if date_only {

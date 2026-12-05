@@ -69,6 +69,7 @@ a {
 
 input[type="text"],
 input[type="search"],
+input[type="number"],
 select {
     height: 2.2em;
     padding: 0.3em 0.4em;
@@ -80,6 +81,10 @@ select {
     box-sizing: border-box;
 }
 
+input[type="number"] {
+    accent-color: var(--primaryBG);
+}
+
 input[type="checkbox"] {
     width: 1.2em;
     height: 1.2em;
@@ -88,13 +93,14 @@ input[type="checkbox"] {
 
 input[type="text"]:focus,
 input[type="search"]:focus,
+input[type="number"]:focus,
 select:focus {
     outline: var(--borderWidth) solid var(--secondary);
     outline-offset: 0;
 }
 
 a:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 
@@ -106,6 +112,7 @@ body {
     --backgroundDarker: #111;
     --text: #ffffff;
     --secondary: #ffd700;
+    --hoverBrightness: 1.15;
     --secondaryHover: var(--secondary);
     --secondaryText: var(--text);
     --primary: #658320;
@@ -440,10 +447,7 @@ html {
 
 .abutton:hover {
     transform: translateY(-0.05em);
-    box-shadow: 0px 0px 5px var(--primaryBGHover);
-    background-color: var(--primaryBGHover);
-    border-color: var(--primaryBGHover);
-    color: var(--primaryText);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .abutton:disabled {
@@ -464,7 +468,7 @@ html {
 }
 
 .linkButton:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .compactButton {
@@ -664,10 +668,7 @@ kbd.hotkey {
 
 .closeButton:hover {
     transform: translateY(-0.05em);
-    box-shadow: 0px 0px 5px var(--accentHover);
-    background-color: var(--accentHover);
-    border-color: var(--accentHover);
-    color: var(--accentText);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .abutton:focus {
@@ -681,7 +682,7 @@ kbd.hotkey {
 }
 
 .inlineButton:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 /* The switch - the box around the slider */

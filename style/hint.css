@@ -106,7 +106,7 @@ textarea:enabled {
 }
 
 .statsCaseLink:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .statsSummary {
@@ -530,9 +530,7 @@ textarea:enabled {
 }
 
 .algAddButton:hover {
-    background-color: var(--secondaryHover);
-    border-color: var(--secondaryHover);
-    box-shadow: 0 0 4px var(--secondary);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .algVisibilityButton {
@@ -546,6 +544,5 @@ textarea:enabled {
 }
 
 .algVisibilityButton:hover {
-    background-color: var(--secondaryHover);
-    border-color: var(--secondaryHover);
+    filter: brightness(var(--hoverBrightness));
 }

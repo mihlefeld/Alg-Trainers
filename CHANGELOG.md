@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## [0.14.0] - 2026-12-05
+
+### Added
+
+- A "Trainer stats" button next to "Algs lookup" opens a stats page for the
+  current trainer with Cases and Graphs tabs (Graphs is a placeholder).
+- The Cases tab lists every case in a sortable, filterable table with
+  selectable columns (algset, group, name, average, EMA, std, best, worst,
+  invalidated %, hint opened %, count, last solve time). Only cases with solves
+  are shown by default, numeric columns support min/max filters, and clicking a
+  row opens the case stats dialog.
+- The stats page reuses the preset manager: using a preset or +/- changes the
+  case filter, while Set and Add save the currently filtered cases as a preset.
+- The stats page header includes the settings button, and number inputs now
+  match the other text inputs with primary-colored spinner arrows.
+
 ## [0.13.1] - 2026-12-04
 
 ### Fixed

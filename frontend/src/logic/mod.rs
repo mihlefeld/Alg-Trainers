@@ -1,4 +1,5 @@
 pub mod algs;
+pub mod case_stats;
 pub mod cube_schemes;
 pub mod home_layout;
 pub mod recap;

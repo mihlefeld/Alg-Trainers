@@ -78,6 +78,10 @@ pub struct PresetsPanelProps {
     pub on_update_preset: Callback<String>,
     pub on_delete_preset: Callback<String>,
     pub on_open_dialog: Callback<Dialog>,
+    #[prop_or_default]
+    pub on_open_trainer_stats: Callback<()>,
+    #[prop_or(true)]
+    pub show_links: bool,
 }
 
 #[function_component(PresetsPanel)]
@@ -176,39 +180,47 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
                     <button class="abutton" onclick={on_add_new}>{"Add"}</button>
                 </div>
             </div>
-            <div style="width:100%; display:flex; justify-content:space-between; align-items:end;">
-                <button class="linkButton" onclick={{
-                    let open_dialog = props.on_open_dialog.clone();
-                    Callback::from(move |_| open_dialog.emit(Dialog::Hotkeys))
-                }}>{"Hotkeys"}</button>
-                <button
-                    class="linkButton"
-                    onclick={{
-                        let navigator = navigator.clone();
-                        let trainer_id = props.trainer_id.clone();
-                        Callback::from(move |_| {
-                            if let Some(navigator) = navigator.as_ref() {
-                                if navigator
-                                    .push_with_query(
-                                    &Route::AlgSheet,
-                                    &AlgSheetQuery { algset: trainer_id.clone() },
-                                    )
-                                    .is_ok()
-                                {
-                                    navigation::mark_alg_sheet(&trainer_id);
+            if props.show_links {
+                <div style="width:100%; display:flex; justify-content:space-between; align-items:end;">
+                    <button class="linkButton" onclick={{
+                        let open_dialog = props.on_open_dialog.clone();
+                        Callback::from(move |_| open_dialog.emit(Dialog::Hotkeys))
+                    }}>{"Hotkeys"}</button>
+                    <button
+                        class="linkButton"
+                        onclick={{
+                            let navigator = navigator.clone();
+                            let trainer_id = props.trainer_id.clone();
+                            Callback::from(move |_| {
+                                if let Some(navigator) = navigator.as_ref() {
+                                    if navigator
+                                        .push_with_query(
+                                        &Route::AlgSheet,
+                                        &AlgSheetQuery { algset: trainer_id.clone() },
+                                        )
+                                        .is_ok()
+                                    {
+                                        navigation::mark_alg_sheet(&trainer_id);
+                                    }
                                 }
-                            }
-                        })
-                    }}
-                >
-                    {"Algs lookup"}
-                </button>
-                <button class="linkButton" onclick={{
-                    let open_dialog = props.on_open_dialog.clone();
-                    Callback::from(move |_| open_dialog.emit(Dialog::Credits))
-                }}>{"Credits"}</button>
-            </div>
-            <span class="version">{crate::APP_VERSION}</span>
+                            })
+                        }}
+                    >
+                        {"Algs lookup"}
+                    </button>
+                    <button class="linkButton" onclick={{
+                        let open_stats = props.on_open_trainer_stats.clone();
+                        Callback::from(move |_| open_stats.emit(()))
+                    }}>{"Trainer stats"}</button>
+                    <button class="linkButton" onclick={{
+                        let open_dialog = props.on_open_dialog.clone();
+                        Callback::from(move |_| open_dialog.emit(Dialog::Credits))
+                    }}>{"Credits"}</button>
+                </div>
+            }
+            if props.show_links {
+                <span class="version">{crate::APP_VERSION}</span>
+            }
         </div>
     }
 }

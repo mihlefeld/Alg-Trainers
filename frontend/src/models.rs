@@ -93,6 +93,7 @@ fn is_false(value: &bool) -> bool {
 pub enum Mode {
     Select,
     Practice,
+    Stats,
 }
 
 #[derive(Clone, Copy, PartialEq)]

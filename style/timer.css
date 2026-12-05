@@ -103,7 +103,7 @@ div#scramble span {
 }
 
 div#scramble span:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 div#last_scramble {
@@ -123,11 +123,11 @@ div#last_scramble {
 }
 
 .caseNameStats:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 .timeResultBold:hover {
-    color: var(--primaryBGHover);
+    filter: brightness(var(--hoverBrightness));
 }
 
 

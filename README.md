@@ -86,6 +86,11 @@ IP-aware rate limits.
   record hint access before, during, or after a solve and can be marked
   invalid; the stats dialog exposes these flags as columns and summary counts.
   The hint and stats dialogs can switch directly for the current case.
+- The selection screen's "Trainer stats" button opens a stats view (`?stats`)
+  with tabs. The Cases tab is a sortable, filterable table of per-case stats
+  with selectable columns; the preset manager there filters the table, and
+  Set/Add save the currently filtered cases as a preset. The Graphs tab is
+  reserved for future charts.
 - Titillium Web fonts and outlined Material icon SVGs are bundled with the
   frontend, so the interface does not request Google-hosted assets at runtime.
 - Styling settings include read-only Dark and Light themes plus editable named

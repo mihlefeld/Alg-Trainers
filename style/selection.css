@@ -14,9 +14,11 @@ div.itemSel {
     user-select: none; /* Standard */
 }
 
-div.itemSel:hover {
-    background: var(--primary);
-    border-color: var(--primary);
+div.itemSel:hover,
+div.itemUnsel:hover,
+button.itemSel:hover,
+button.itemUnsel:hover {
+    filter: brightness(var(--hoverBrightness));
 }
 
 div.itemSel > {

@@ -8,6 +8,7 @@ mod selection_view;
 mod settings_dialog;
 mod state;
 mod stats_dialog;
+mod stats_view;
 mod timer;
 
 use crate::components::trainer::credits_dialog::CreditsDialog;
@@ -17,6 +18,7 @@ use crate::components::trainer::practice_view::PracticeView;
 use crate::components::trainer::selection_view::SelectionView;
 use crate::components::trainer::state::use_trainer_controller;
 use crate::components::trainer::stats_dialog::StatsDialog;
+use crate::components::trainer::stats_view::StatsView;
 use crate::logic::selection;
 use crate::models::{Dialog, Mode, TrainerBundle};
 use std::rc::Rc;
@@ -63,6 +65,7 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     on_open_settings={ctrl.on_open_settings}
                     on_start_training={ctrl.on_start_training}
                     on_open_dialog={ctrl.on_open_dialog}
+                    on_open_trainer_stats={ctrl.on_open_trainer_stats}
                     on_toggle_case={ctrl.on_toggle_case}
                     on_toggle_case_group={ctrl.on_toggle_case_group}
                     on_toggle_algset={ctrl.on_toggle_algset}
@@ -82,6 +85,16 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     on_use_search_query={ctrl.on_use_search_query}
                     on_set_default_search_query={ctrl.on_set_default_search_query}
                     on_delete_search_query={ctrl.on_delete_search_query}
+                />
+            } else if ctrl.mode == Mode::Stats {
+                <StatsView
+                    bundle={ctrl.bundle.clone()}
+                    results={ctrl.results.clone()}
+                    presets={ctrl.presets.clone()}
+                    on_open_case_stats={ctrl.on_open_stats.clone()}
+                    on_save_preset={ctrl.on_save_preset_data.clone()}
+                    on_delete_preset={ctrl.on_delete_preset.clone()}
+                    on_open_settings={ctrl.on_open_settings.clone()}
                 />
             } else {
                 <PracticeView

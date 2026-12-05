@@ -1,0 +1,142 @@
+#statsLayout {
+    box-sizing: border-box;
+}
+
+.caseStatsScroller {
+    overflow-x: auto;
+}
+
+.statsTabs {
+    flex-wrap: wrap;
+}
+
+.statsTab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1 1 10em;
+    cursor: pointer;
+    font: inherit;
+    border-radius: var(--borderRadius);
+}
+
+.statsTab.itemUnsel {
+    background-color: var(--secondary);
+    border-color: var(--secondary);
+    color: var(--secondaryText);
+}
+
+.statsTab.itemSel {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accentText);
+}
+
+.statsTabSummary {
+    font-size: 0.8em;
+    opacity: 0.8;
+}
+
+.statsFilterPanel {
+    gap: 0.5em;
+}
+
+.statsFilterRow,
+.statsColumnPicker,
+.statsRanges {
+    align-items: center;
+    gap: 0.5em 0.8em;
+}
+
+.statsFilterRow {
+    flex-wrap: wrap;
+}
+
+.statsSearch {
+    flex: 1 1 14em;
+    min-width: 0;
+}
+
+.statsCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    cursor: pointer;
+}
+
+.statsFilterCount,
+.statsRowCount {
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
+.statsRange input {
+    width: 5em;
+}
+
+.caseStatsTable {
+    border-collapse: separate;
+    border-spacing: 0 0.2em;
+    width: 100%;
+}
+
+.caseStatsTable th {
+    font-size: 0.85em;
+    padding: 0.15em 0.4em;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.caseStatsTable th button {
+    display: inline-flex;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-weight: bold;
+    padding: 0;
+}
+
+.caseStatsTable td {
+    background: var(--secondary);
+    color: var(--secondaryText);
+    padding: 0.4em 0.5em;
+}
+
+.caseStatsTable td:first-child {
+    border-radius: var(--borderRadius) 0 0 var(--borderRadius);
+}
+
+.caseStatsTable td:last-child {
+    border-radius: 0 var(--borderRadius) var(--borderRadius) 0;
+}
+
+.caseStatsTable .statsNumeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.statsRow {
+    cursor: pointer;
+}
+
+.statsRow:hover td,
+.statsRow:focus-visible td {
+    filter: brightness(var(--hoverBrightness));
+}
+
+.statsGraphs {
+    min-height: 12em;
+}
+
+@media (max-width: 700px) {
+    #statsLayout {
+        margin: 0.25em !important;
+    }
+
+    #statsLayout h1 {
+        font-size: 1.35em;
+    }
+}
