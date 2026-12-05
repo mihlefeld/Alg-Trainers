@@ -96,6 +96,11 @@
     width: min(80vw, 62em);
 }
 
+.algsheetAlgsetSelectors {
+    width: 80vw;
+    flex-wrap: wrap;
+}
+
 .algsheetAlg {
     color: var(--text);
     cursor: pointer;

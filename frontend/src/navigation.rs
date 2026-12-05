@@ -29,10 +29,6 @@ pub(crate) fn mark_selection(trainer_id: &str) {
     replace_history_state(&selection_state(trainer_id), None);
 }
 
-pub(crate) fn mark_alg_sheet(trainer_id: &str) {
-    replace_history_state(&alg_sheet_state(trainer_id), None);
-}
-
 pub(crate) fn ensure_trainer_history(trainer_id: &str) {
     let Some(window) = web_sys::window() else {
         return;

@@ -77,7 +77,8 @@ IP-aware rate limits.
   the built-in "No filter" option represents the unfiltered state.
 - Trainer case groups are grouped beneath their algset headers and can be
   switched to a compact, wrapping row layout in Styling settings on selection
-  views and algorithm sheets.
+  views and algorithm sheets. Algorithm sheets expose algset summary buttons
+  above the active algset's details, with only one algset shown at a time.
 - Case names and images have catalog-defined visibility defaults that can be
   overridden per trainer. At least one representation always remains visible.
 - Practice result summaries follow the trainer selection display order. The
@@ -87,8 +88,9 @@ IP-aware rate limits.
   record hint access before, during, or after a solve and can be marked
   invalid; the stats dialog exposes these flags as columns and summary counts.
   The hint and stats dialogs can switch directly for the current case.
-- The selection screen's "Trainer stats" button opens a stats view (`?stats`)
-  with tabs. The Cases tab is a sortable, filterable table of per-case stats
+- The selection screen's "Trainer stats" and "Algs lookup" controls are links
+  that support opening their destinations in another tab. Trainer stats opens a
+  view (`?stats`) with tabs. The Cases tab is a sortable, filterable table of per-case stats
   with selectable columns; the preset manager there filters the table, and
   Set/Add save the currently filtered cases as a preset. The Graphs tab is
   reserved for future charts.

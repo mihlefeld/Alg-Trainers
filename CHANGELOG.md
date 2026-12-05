@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Trainer stats and algorithm lookup controls are now real links, allowing
+  browser-native opening in another tab or window.
+
 ### Fixed
 
 - Docker frontend builds now cache Trunk's downloaded `wasm-bindgen` tooling
@@ -14,8 +19,9 @@
 - The algorithm sheet now matches the selection view styling more closely,
   includes fixed back and settings controls, opens case hints from context
   menu, provides the full text and diagram search panel with saved queries,
-  respects the compact case-group layout setting, and includes primary-bordered
-  algorithm containers that copy an algorithm when clicked.
+  respects the compact case-group layout setting, provides single-active
+  algset summaries, and includes primary-bordered algorithm containers that
+  copy an algorithm when clicked.
 
 ### Fixed
 

@@ -1,9 +1,7 @@
 use crate::models::{Dialog, SelectionPreset};
-use crate::{navigation, AlgSheetQuery, Route};
 use std::collections::BTreeMap;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use yew_router::prelude::*;
 
 #[derive(Properties, PartialEq)]
 struct PresetRowProps {
@@ -78,15 +76,12 @@ pub struct PresetsPanelProps {
     pub on_update_preset: Callback<String>,
     pub on_delete_preset: Callback<String>,
     pub on_open_dialog: Callback<Dialog>,
-    #[prop_or_default]
-    pub on_open_trainer_stats: Callback<()>,
     #[prop_or(true)]
     pub show_links: bool,
 }
 
 #[function_component(PresetsPanel)]
 pub fn presets_panel(props: &PresetsPanelProps) -> Html {
-    let navigator = use_navigator();
     let preset_name = use_state(String::new);
 
     let on_add_new = {
@@ -186,32 +181,18 @@ pub fn presets_panel(props: &PresetsPanelProps) -> Html {
                         let open_dialog = props.on_open_dialog.clone();
                         Callback::from(move |_| open_dialog.emit(Dialog::Hotkeys))
                     }}>{"Hotkeys"}</button>
-                    <button
+                    <a
                         class="linkButton"
-                        onclick={{
-                            let navigator = navigator.clone();
-                            let trainer_id = props.trainer_id.clone();
-                            Callback::from(move |_| {
-                                if let Some(navigator) = navigator.as_ref() {
-                                    if navigator
-                                        .push_with_query(
-                                        &Route::AlgSheet,
-                                        &AlgSheetQuery { algset: trainer_id.clone() },
-                                        )
-                                        .is_ok()
-                                    {
-                                        navigation::mark_alg_sheet(&trainer_id);
-                                    }
-                                }
-                            })
-                        }}
+                        href={format!("/algsheet?algset={}", props.trainer_id)}
                     >
                         {"Algs lookup"}
-                    </button>
-                    <button class="linkButton" onclick={{
-                        let open_stats = props.on_open_trainer_stats.clone();
-                        Callback::from(move |_| open_stats.emit(()))
-                    }}>{"Trainer stats"}</button>
+                    </a>
+                    <a
+                        class="linkButton"
+                        href={format!("/trainer/{}?stats", props.trainer_id)}
+                    >
+                        {"Trainer stats"}
+                    </a>
                     <button class="linkButton" onclick={{
                         let open_dialog = props.on_open_dialog.clone();
                         Callback::from(move |_| open_dialog.emit(Dialog::Credits))

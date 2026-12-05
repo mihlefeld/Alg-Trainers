@@ -66,7 +66,6 @@ pub fn loaded_trainer(props: &LoadedTrainerProps) -> Html {
                     on_open_settings={ctrl.on_open_settings}
                     on_start_training={ctrl.on_start_training}
                     on_open_dialog={ctrl.on_open_dialog}
-                    on_open_trainer_stats={ctrl.on_open_trainer_stats}
                     on_toggle_case={ctrl.on_toggle_case}
                     on_toggle_case_group={ctrl.on_toggle_case_group}
                     on_toggle_algset={ctrl.on_toggle_algset}

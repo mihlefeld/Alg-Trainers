@@ -18,6 +18,7 @@ use yew_router::prelude::use_navigator;
 pub fn alg_sheet_page() -> Html {
     let navigator = use_navigator();
     let bundle = use_state(|| None::<TrainerBundle>);
+    let active_algset = use_state(String::new);
     let query = use_state(String::new);
     let search_cells = use_state(BTreeMap::<usize, String>::new);
     let search_color = use_state(|| search::search_color_names()[0].to_owned());
@@ -137,6 +138,11 @@ pub fn alg_sheet_page() -> Html {
         .iter()
         .map(|case| (case.case_id.clone(), case))
         .collect::<BTreeMap<_, _>>();
+    let selected_algset = bundle
+        .algsets
+        .iter()
+        .find(|algset| algset.name == *active_algset)
+        .or_else(|| bundle.algsets.first());
 
     let on_close_hint = {
         let hint_open = hint_open.clone();
@@ -352,7 +358,7 @@ pub fn alg_sheet_page() -> Html {
     };
 
     html! {
-        <main id="algSheetLayout" class="colFlex" style="align-items:center;width:100%;padding:0.5em;">
+        <main id="algSheetLayout" class="colFlex" style="align-items:center;width:100%;">
             <div class="rowFlex center algSheetHeader">
                 <h1>{format!("{} algorithms", bundle.title)}</h1>
             </div>
@@ -404,8 +410,46 @@ pub fn alg_sheet_page() -> Html {
                     on_delete_query={on_delete_search_query}
                 />
             </div>
+            if bundle.algsets.len() > 1 {
+                <div class="rowFlex algsetSelectors algsheetAlgsetSelectors">
+                    {for bundle.algsets.iter().map(|algset| {
+                        let active = selected_algset
+                            .is_some_and(|selected| selected.name == algset.name);
+                        let case_ids = algset.groups.iter()
+                            .filter_map(|group_name| bundle.groups.iter().find(|group| &group.name == group_name))
+                            .flat_map(|group| group.cases.iter())
+                            .filter_map(|id| cases.get(id))
+                            .collect::<Vec<_>>();
+                        let visible_count = case_ids.iter()
+                            .filter(|case| search::case_matches_search(
+                                case,
+                                bundle,
+                                &needle,
+                                &search_cells,
+                                *search_all_angles,
+                            ))
+                            .count();
+                        let algset_name = algset.name.clone();
+                        let active_algset = active_algset.clone();
+                        html! {
+                            <button
+                                type="button"
+                                class={classes!(
+                                    "borderedContainer",
+                                    "pad",
+                                    if active { "itemSel" } else { "itemUnsel" }
+                                )}
+                                aria-pressed={active.to_string()}
+                                onclick={Callback::from(move |_| active_algset.set(algset_name.clone()))}
+                            >
+                                {format!("{} ({}/{})", algset.name, visible_count, case_ids.len())}
+                            </button>
+                        }
+                    })}
+                </div>
+            }
             <div class="algsheetGrid">
-                {for bundle.algsets.iter().map(|algset| {
+                {if let Some(algset) = selected_algset {
                     let needle = needle.clone();
                     let search_cells = (*search_cells).clone();
                     let search_all_angles = *search_all_angles;
@@ -491,11 +535,13 @@ pub fn alg_sheet_page() -> Html {
                                         </div>
                                         </section>
                                     }
-                                })}
+                                    })}
                             </div>
                         </section>
                     }
-                })}
+                } else {
+                    Html::default()
+                }}
             </div>
             if *hint_open {
                 <HintDialog

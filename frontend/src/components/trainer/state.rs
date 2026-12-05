@@ -108,7 +108,6 @@ pub struct TrainerController {
     pub on_remove_preset_from_selection: Callback<SelectionPreset>,
     pub on_save_preset: Callback<String>,
     pub on_save_preset_data: Callback<(String, SelectionPreset)>,
-    pub on_open_trainer_stats: Callback<()>,
     pub on_delete_preset: Callback<String>,
     pub on_open_hint_for_case: Callback<TrainerCase>,
     pub on_open_active_hint: Callback<()>,
@@ -930,17 +929,6 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         })
     };
 
-    let on_open_trainer_stats = {
-        let mode = mode.clone();
-        Callback::from(move |_| {
-            if let Some(history) = web_sys::window().and_then(|window| window.history().ok()) {
-                let _ =
-                    history.push_state_with_url(&JsValue::from_str("stats"), "", Some("?stats"));
-            }
-            mode.set(Mode::Stats);
-        })
-    };
-
     let on_delete_preset = {
         let presets = presets.clone();
         let selection_key = selection_storage_key.clone();
@@ -1600,7 +1588,6 @@ pub fn use_trainer_controller(bundle: Rc<TrainerBundle>) -> TrainerController {
         on_remove_preset_from_selection,
         on_save_preset,
         on_save_preset_data,
-        on_open_trainer_stats,
         on_delete_preset,
         on_open_hint_for_case,
         on_open_active_hint,

@@ -88,7 +88,6 @@ pub struct SelectionViewProps {
     pub on_open_settings: Callback<()>,
     pub on_start_training: Callback<()>,
     pub on_open_dialog: Callback<Dialog>,
-    pub on_open_trainer_stats: Callback<()>,
     pub on_toggle_case: Callback<String>,
     pub on_toggle_case_group: Callback<Vec<String>>,
     pub on_toggle_algset: Callback<(String, Vec<String>)>,
@@ -218,7 +217,6 @@ pub fn selection_view(props: &SelectionViewProps) -> Html {
                 on_update_preset={props.on_update_preset.clone()}
                 on_delete_preset={props.on_delete_preset.clone()}
                 on_open_dialog={props.on_open_dialog.clone()}
-                on_open_trainer_stats={props.on_open_trainer_stats.clone()}
             />
 
             <div id="cases_selection" class="colFlex" style="width: 100%;">
