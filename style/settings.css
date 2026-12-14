@@ -12,6 +12,22 @@ dialog#settings input[type=text] {
     color: var(--text);
 }
 
+#holdDelaySeconds {
+    align-self: center;
+    width: 5.5em;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.2em 0.4em;
+    border: 1px solid color-mix(in srgb, var(--panelText) 40%, transparent);
+    border-radius: 0.45em;
+    background-color: var(--panel);
+    color: var(--panelText);
+    font: inherit;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
 dialog#settings input[type=color] {
     appearance: none;
     align-self: center;
@@ -68,6 +84,11 @@ input[type=text]:focus {
     outline-style: solid;
     outline-color: var(--secondary);
     outline-width: var(--borderWidth);    
+}
+
+#holdDelaySeconds:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--panelText) 72%, transparent);
 }
 
 

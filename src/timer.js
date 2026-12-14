@@ -254,7 +254,7 @@ var startMilliseconds, stopMiliseconds; // date and time when timer was started
 var allowed = true; // allowed var is for preventing auto-repeat when you hold a button
 var running = false; var waiting = false;
 var holdTimeout = null;
-var holdPassed = false; 
+var holdReadyAt = null;
 var timer = null;
 var timerActivatingButton = 32; // 17 for ctrl
 var timeout;
@@ -329,39 +329,47 @@ function timerStop() {
 function timerAbort() {
     waiting = true;
     running = false;
-    holdPassed = false;
-    clearTimeout(holdTimeout);
+    clearInterval(timeout);
+    cancelTimerHold();
     timer.innerHTML = "0.00";
-    timerAfterStop();
 }
 
 function timerSetReady() {
-    holdPassed = false;
-    waiting = false;
-    if (currentSettings['enableHoldDelay']) {
-        holdTimeout = setTimeout(() => {
-            if (!waiting) {
-                timer.style.color = "#008500";
-                holdPassed = true;
-            }
-        }, 200);
+    if (!window.allowStartingTimer) {
+        return;
     }
-    else {
+    clearTimeout(holdTimeout);
+    waiting = false;
+    holdReadyAt = performance.now() + currentSettings.holdDelaySeconds * 1000;
+    updateTimerReadyColor();
+}
+
+function updateTimerReadyColor() {
+    const remaining = holdReadyAt - performance.now();
+    if (remaining > 0) {
+        timer.style.color = "#d32f2f";
+        holdTimeout = setTimeout(updateTimerReadyColor, Math.min(Math.ceil(remaining), 2_147_483_647));
+    } else {
         timer.style.color = "#008500";
-        holdPassed = true;
     }
 }
 
+function cancelTimerHold() {
+    clearTimeout(holdTimeout);
+    holdReadyAt = null;
+    timerAfterStop();
+}
+
 function timerStart() {
-    if (holdPassed) {
-        var d = new Date();
-        startMilliseconds = d.getTime();
-        running = true;
-        timeout = setInterval(displayTime, 10);
-        timer.style.color = currentSettings['colors']['--text'];
-    } else {
-        timerAbort();
+    const ready = holdReadyAt !== null && performance.now() >= holdReadyAt;
+    cancelTimerHold();
+    if (!ready) {
+        return;
     }
+    startMilliseconds = Date.now();
+    running = true;
+    timer.textContent = "0.00";
+    timeout = setInterval(displayTime, 10);
 }
 
 function timerAfterStop() {

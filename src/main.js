@@ -113,7 +113,7 @@ function main() {
         if (dialogOpen) {
             if ( this !== event.target &&
                 ( /textarea|select/i.test( event.target.nodeName ) ||
-                event.target.type === "text") ) {
+                event.target.type === "text" || event.target.type === "number") ) {
                 return;
             }
           if (event.code == "Escape") {
@@ -186,7 +186,7 @@ function main() {
             }
             return;
         }
-        else if (event.code == "Space") {
+        else if (event.code == "Space" && holdReadyAt === null) {
             timerSetReady();
             return;
         }
@@ -195,12 +195,16 @@ function main() {
     /// keyup event for starting the timer
     document.getElementById("bodyid").addEventListener("keyup", function (event) {
         allowed = true;
-        if (confirmationDialog.open || !window.allowStartingTimer)
+        if (confirmationDialog.open || !window.allowStartingTimer) {
+            if (event.code === 'Space' && holdReadyAt !== null) {
+                cancelTimerHold();
+            }
             return; // preventing auto-repeat
+        }
         if (!running && !waiting && (event.code == "Space")) {
             timerStart();
         }
-        else {
+        else if (holdReadyAt === null) {
             timerAfterStop();
         }
     });
@@ -209,7 +213,12 @@ function main() {
     timerDiv.addEventListener("pointerdown", handleTouchStart, false);
     timerDiv.addEventListener("pointerup", handleTouchEnd, false);
     timerDiv.addEventListener("pointermove", (event) => {event.preventDefault();}, false);
-    timerDiv.addEventListener("pointercancel", (event) => {event.preventDefault();}, false);
+    timerDiv.addEventListener("pointercancel", (event) => {
+        event.preventDefault();
+        if (holdReadyAt !== null) {
+            cancelTimerHold();
+        }
+    }, false);
     window.addEventListener('keydown', function (e) {
         if (e.code == 'Space' && (e.target == document.body || e.target.tagName == "DIALOG")) {
             e.preventDefault();

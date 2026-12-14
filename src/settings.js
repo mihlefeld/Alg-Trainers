@@ -22,7 +22,7 @@ var defaultSettings = {
     'scrambleSize': 2,
     'weightedChoice': true,
     'weightedChoiceTime' : false,
-    'enableHoldDelay': true,
+    'holdDelaySeconds': 0.2,
     'colors': {},
     'cubecolors': {
         "white": "#fafafa",
@@ -100,6 +100,10 @@ function loadSettings() {
     var loaded = localStorage.getItem('ALLGSettings');
     if (loaded != null) {    
         currentSettings = JSON.parse(localStorage.getItem('ALLGSettings'));
+        if (!Number.isFinite(currentSettings.holdDelaySeconds) || currentSettings.holdDelaySeconds < 0) {
+            currentSettings.holdDelaySeconds = currentSettings.enableHoldDelay === false ? 0 : defaultSettings.holdDelaySeconds;
+        }
+        delete currentSettings.enableHoldDelay;
         for (const [key, value] of Object.entries(defaultSettings)) {
             if (!(key in currentSettings)) {
                 currentSettings[key] = value;
@@ -219,7 +223,7 @@ function applySettings() {
     try {    
         document.getElementById('timer').style.fontSize = currentSettings['timerSize'] + "em";
         document.getElementById('scramble').style.fontSize = currentSettings['scrambleSize'] + "em";
-        document.getElementById("hold_delay_on_off").checked = currentSettings['enableHoldDelay'];
+        document.getElementById('holdDelaySeconds').value = currentSettings.holdDelaySeconds;
         document.getElementById("weighted_choice_on_off").checked = currentSettings['weightedChoice'];
         document.getElementById("weighted_choice_time_on_off").checked = currentSettings['weightedChoiceTime']
         document.getElementById('cornerSchemeInput').value = currentSettings['letterSchemeCorners'];
@@ -343,6 +347,15 @@ async function resetStyle(theme) {
     Object.assign(currentSettings.colors, preset);
     computeColors();
     saveSettings();
+}
+
+function changeHoldDelay(input) {
+    const seconds = input.valueAsNumber;
+    if (Number.isFinite(seconds) && seconds >= 0) {
+        currentSettings.holdDelaySeconds = seconds;
+        saveSettings();
+    }
+    input.value = currentSettings.holdDelaySeconds;
 }
 
 function toggleSetting(element, key) {
