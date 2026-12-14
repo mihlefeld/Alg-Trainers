@@ -41,6 +41,7 @@ var defaultSettings = {
     },
     'selectedAlgSets': {},
     'trainerScrambleOverrides': {},
+    'scrambleFromEif': false,
     'letterSchemeCorners': "abcdefghijklmnopqrstuvwx",
     'letterSchemeEdges': "abcdefghijklmnopqrstuvwx",
     'letterpairs': {},
@@ -226,6 +227,7 @@ function applySettings() {
         document.getElementById('holdDelaySeconds').value = currentSettings.holdDelaySeconds;
         document.getElementById("weighted_choice_on_off").checked = currentSettings['weightedChoice'];
         document.getElementById("weighted_choice_time_on_off").checked = currentSettings['weightedChoiceTime']
+        document.getElementById('scrambleFromEif').checked = currentSettings.scrambleFromEif;
         document.getElementById('cornerSchemeInput').value = currentSettings['letterSchemeCorners'];
         document.getElementById('edgeSchemeInput').value = currentSettings['letterSchemeEdges'];
         document.getElementById('edges_letter_pairs_on_off').checked = currentSettings['useEdgesLetterPairs'];

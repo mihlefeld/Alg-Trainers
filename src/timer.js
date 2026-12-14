@@ -6,6 +6,41 @@ var currentScramble = "";
 var hintCase = 0;
 var customAlgs = {};
 
+const ftoNautilusTrainers = new Set([
+    'FTO L3C Trainer',
+    'FTO L6X Trainer',
+    'FTO FTLT Trainer',
+    'FTO LT Trainer',
+    'FTO LL Trainer'
+]);
+const eifFaceNames = { R: 'F', BR: 'R', B: 'BR', BL: 'B', L: 'BL', F: 'L' };
+
+function formatScramble(scramble) {
+    if (!currentSettings.scrambleFromEif || !ftoNautilusTrainers.has(trainerTitle)) {
+        return scramble;
+    }
+    return scramble.replace(/\S+/g, (token) => {
+        const move = /^(BR|BL|[RBLF])(w?[2'’]*)$/i.exec(token);
+        if (!move) {
+            return token;
+        }
+        const [, face, suffix] = move;
+        const renamed = eifFaceNames[face.toUpperCase()];
+        return (face === face.toLowerCase() ? renamed.toLowerCase() : renamed) + suffix;
+    });
+}
+
+function setScrambleText(element, scramble) {
+    element.dataset.scramble = scramble;
+    element.textContent = formatScramble(scramble);
+}
+
+function refreshScrambleNotation() {
+    for (const element of document.querySelectorAll('[data-scramble]')) {
+        element.textContent = formatScramble(element.dataset.scramble);
+    }
+}
+
 /// invokes generateScramble() and sets scramble string
 function showScramble() {
     window.allowStartingTimer = false;
@@ -19,7 +54,8 @@ function showScramble() {
         window.allowStartingTimer = true;
     }
     var onclickS = `onclick='showHint(this, ${window.currentCase})'`;
-    document.getElementById("scramble").innerHTML = `<span ${onclickS}> ${s} </span><span class='inlineButton' title='Show hint for current case' style='font-size: 1em !important;' ${onclickS}>?</span>`;
+    document.getElementById("scramble").innerHTML = `<span id="currentScrambleText" ${onclickS}></span> <span class='inlineButton' title='Show hint for current case' style='font-size: 1em !important;' ${onclickS}>?</span>`;
+    setScrambleText(document.getElementById("currentScrambleText"), s);
 }
 
 function randomElement(arr) {
@@ -109,11 +145,12 @@ function displayPracticeInfo() {
 
 function generateScramble() {
     if (window.currentScramble != "") {
-        document.getElementById("last_scramble").innerHTML = `<span>Last scramble: ${window.currentScramble}`
+        document.getElementById("last_scramble").innerHTML = `<span>Last scramble: <span id="lastScrambleText"></span>`
         + ` <span id='showHintcurrentCaseButton' onclick='showHint(this,${window.currentCase})' class='caseNameStats'>(${getAlgName(window.currentCase)})</span></span><span id='last-scramble-buttons'>`
         + getBookmarkButton(window.currentCase)
         + `<span class='material-symbols-outlined inlineButton' title='Toggle selection of last case' onclick='confirmUnsel(${window.currentCase})'>close</span>`
         + `<span class='material-symbols-outlined inlineButton' title='Delete last time' onclick='confirmRemLast();'>undo</span></span>`;
+        setScrambleText(document.getElementById("lastScrambleText"), window.currentScramble);
     }
     displayPracticeInfo();
     // get random case

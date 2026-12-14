@@ -364,7 +364,16 @@
 					</div>
 				</div>
 			</details>
-			
+			<details class="settingsDetails" name="mainSettings">
+				<summary class="settingsSummary">More settings</summary>
+				<div class="settingsEntry">
+					<label for="scrambleFromEif" title="Show scrambles for the {U,R} hold">Scramble from EIF (FTO Nautilus)</label>
+					<label class="switch">
+						<input id="scrambleFromEif" type="checkbox" onchange="toggleSetting(this, 'scrambleFromEif'); refreshScrambleNotation();">
+						<span class="slider round"></span>
+					</label>
+				</div>
+			</details>
 		</div>
 		<div class="dialogBackground" onclick="closeDialog('settings')"></div>
 	</dialog>
