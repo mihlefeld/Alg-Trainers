@@ -108,11 +108,14 @@ dialog[open] {
     scale: 1;
     opacity: 1;
     margin: 0;
-    background-color: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
     overflow: scroll;
+}
+
+dialog[open]:not(#confirmationDialog) {
+    background-color: transparent;
 }
 
 .dialogBackground {
@@ -143,6 +146,58 @@ dialog[open] {
 
 dialog:focus {
     outline: none;
+}
+
+#confirmationDialog[open] {
+    inset: 0;
+    margin: auto;
+    width: min(26em, calc(100% - 2em));
+    height: fit-content;
+    max-height: calc(100% - 2em);
+    box-sizing: border-box;
+    padding: 0.8em;
+    gap: 0.8em;
+    align-items: stretch;
+    overflow: auto;
+    background-color: var(--backgroundDarker);
+}
+
+#confirmationDialog::backdrop {
+    cursor: default;
+}
+
+#confirmationMessage {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#confirmationDialog form {
+    justify-content: flex-end;
+}
+
+#confirmationDialog button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+#trainerToast {
+    position: fixed;
+    inset: auto 0 1em;
+    z-index: 1;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: min(28em, calc(100% - 2em));
+    box-sizing: border-box;
+    padding: 0.55em 0.8em;
+    background-color: var(--backgroundDarker);
+    border-color: var(--primaryBG);
+    color: var(--text);
+    box-shadow: 0 3px 12px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+}
+
+#trainerToast:empty {
+    display: none;
 }
 
 .puzzle-header {

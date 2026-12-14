@@ -18,19 +18,19 @@ function getAlgsetIds(algset) {
     return [];
 }
 
-function getAllValidGroups() {
+function getAllValidGroups(enabledAlgsets = selectedAlgSets) {
     var valid = [];
     for (const [algset, groups] of Object.entries(algsets)) {
-        if (selectedAlgSets[algset]) {
+        if (enabledAlgsets[algset]) {
             valid = valid.concat(groups);
         }
     }
     return valid;
 }
 
-function getAllValid() {
+function getAllValid(enabledAlgsets = selectedAlgSets) {
     var valid = [];
-    var validGroups = getAllValidGroups();
+    var validGroups = getAllValidGroups(enabledAlgsets);
     for (const group of validGroups) {
         valid = valid.concat(algsGroups[group]);
     }
@@ -142,17 +142,14 @@ function itemClicked(i) {
     return !wasSelected;
 }
 
-function selectAllNone() {
-    var validAlgs = getAllValid();
-    var algs = validAlgs.length;
-    var allSelected = selCases.length == algs;
-    if (!allSelected) {
-        selCases = [];
-        for (const i of validAlgs)
-            selCases.push(i);
-    } else {
-        selCases = [];
+async function selectAllNone() {
+    const validCases = getAllValid();
+    const nextCases = selCases.length === validCases.length ? [] : validCases;
+    if (wouldLoseActiveSelection(nextCases, selectedAlgSets) &&
+        !await askConfirmation('Select all cases? Your current case selection is not saved as a preset.', 'Select all cases')) {
+        return;
     }
+    selCases = nextCases;
     renderSelection();
     saveSelection();
     resize();
@@ -305,7 +302,7 @@ function addPreset(name_) {
         name = document.getElementById('newPresetInput').value;
     }
     if (name === '') {
-        alert('Your preset must have a name.')
+        showToast('Your preset must have a name.');
         return;
     }
     if (selectionPresets[name] != null) {
@@ -322,8 +319,8 @@ function addPreset(name_) {
     renderPresets();
 }
 
-function updatePreset(name) {
-    if (window.confirm(`Are you sure you want to set preset ${name} to the current selection?`)) {
+async function updatePreset(name) {
+    if (await askConfirmation(`Replace the preset “${name}” with the current selection?`, 'Replace preset')) {
         selectionPresets[name] = {
             'selCases': [],
             'selectedAlgSets': {}
@@ -334,28 +331,24 @@ function updatePreset(name) {
     }
 }
 
-function deletePreset(name) {
-    if (window.confirm(`Are you sure you want to delete preset ${name}?`)) {
+async function deletePreset(name) {
+    if (await askConfirmation(`Delete the preset “${name}”?`, 'Delete preset')) {
         delete selectionPresets[name];
         localStorage.setItem(selectionArrayKey + 'Presets', JSON.stringify(selectionPresets));
         renderPresets();
     }
 }
 
-function ensureSelCasesIncludeInverseWhenBlind() {
-    if (trainerTitle.includes("BLD")) {
-        var withInverse = []
-        for (const caseId of selCases) {
-            if (!withInverse.includes(caseId)) {
-                withInverse.push(caseId);
-            }
-            inverse = getBldInverseCase(caseId)[0];
-            if (!withInverse.includes(inverse)) {
-                withInverse.push(inverse)
-            }
-        }
-        selCases = [...withInverse];
+function includeBlindInverses(cases) {
+    if (!trainerTitle.includes("BLD")) {
+        return cases;
     }
+    const withInverse = new Set();
+    for (const caseId of cases) {
+        withInverse.add(caseId);
+        withInverse.add(getBldInverseCase(caseId)[0]);
+    }
+    return [...withInverse];
 }
 
 function ensureAlgsetsAreSelected() {
@@ -364,16 +357,47 @@ function ensureAlgsetsAreSelected() {
     }
 }
 
-function presetsPost(name) {
-    ensureSelCasesIncludeInverseWhenBlind();
+function presetsPost(name, cases = includeBlindInverses(selCases)) {
+    selCases = cases;
     Object.assign(selectedAlgSets, selectionPresets[name]['selectedAlgSets']);
     renderSelection();
     saveSelection();
 }
 
-function usePreset(name) {
-    selCases = [...selectionPresets[name]['selCases']];
-    presetsPost(name);
+function getPresetSelection(preset, baseAlgsets) {
+    const enabledAlgsets = { ...baseAlgsets, ...preset.selectedAlgSets };
+    const available = new Set(getAllValid(enabledAlgsets));
+    const knownCases = preset.selCases.filter((id) => algsInfo[id]);
+    const cases = includeBlindInverses(knownCases).filter((id) => available.has(id));
+    return { cases, enabledAlgsets };
+}
+
+function wouldLoseActiveSelection(nextCases, nextAlgsets) {
+    const currentCases = includeBlindInverses(selCases);
+    const matchesActiveSelection = (cases, enabledAlgsets) => {
+        const ids = new Set(cases);
+        return ids.size === currentCases.length && currentCases.every((id) => ids.has(id)) &&
+            Object.keys(algsets).every((key) => Boolean(selectedAlgSets[key]) === Boolean(enabledAlgsets[key]));
+    };
+    if (matchesActiveSelection(nextCases, nextAlgsets) ||
+        matchesActiveSelection([], nextAlgsets) ||
+        matchesActiveSelection(getAllValid(nextAlgsets), nextAlgsets)) {
+        return false;
+    }
+    return !Object.values(selectionPresets).some((preset) => {
+        const { cases, enabledAlgsets } = getPresetSelection(preset, nextAlgsets);
+        return matchesActiveSelection(cases, enabledAlgsets);
+    });
+}
+
+async function usePreset(name) {
+    const preset = selectionPresets[name];
+    const { cases, enabledAlgsets } = getPresetSelection(preset, selectedAlgSets);
+    if (wouldLoseActiveSelection(cases, enabledAlgsets) &&
+        !await askConfirmation(`Use preset “${name}”? Your current case selection is not saved as a preset.`, 'Use preset')) {
+        return;
+    }
+    presetsPost(name, cases);
 }
 
 function addPresetToSelection(name) {
@@ -390,10 +414,11 @@ function removePresetFromSelection(name) {
 }
 
 
-function createPresetActionButton(label, handler, name, limit_width) {
+function createPresetActionButton(label, title, handler, name, limit_width) {
     var button = document.createElement('span');
     button.className = 'abutton';
     button.textContent = label;
+    button.title = title;
     if (limit_width) {
         button.style.width = '1em';
     }
@@ -428,11 +453,11 @@ function renderPresets() {
 
         var buttonGroup = document.createElement('div');
         buttonGroup.className = 'plusMinus';
-        buttonGroup.appendChild(createPresetActionButton('+', addPresetToSelection, name, true));
-        buttonGroup.appendChild(createPresetActionButton('-', removePresetFromSelection, name, true));
-        buttonGroup.appendChild(createPresetActionButton('Del', deletePreset, name));
-        buttonGroup.appendChild(createPresetActionButton('Set', updatePreset, name));
-        buttonGroup.appendChild(createPresetActionButton('Use', usePreset, name));
+        buttonGroup.appendChild(createPresetActionButton('+', 'Add preset cases to the selection', addPresetToSelection, name, true));
+        buttonGroup.appendChild(createPresetActionButton('-', 'Remove preset cases from the selection', removePresetFromSelection, name, true));
+        buttonGroup.appendChild(createPresetActionButton('Del', 'Delete preset', deletePreset, name));
+        buttonGroup.appendChild(createPresetActionButton('Set', 'Save current selection to this preset', updatePreset, name));
+        buttonGroup.appendChild(createPresetActionButton('Use', 'Replace current selection with this preset', usePreset, name));
         row.appendChild(buttonGroup);
 
         presetsContainer.appendChild(row);

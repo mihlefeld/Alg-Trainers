@@ -54,8 +54,12 @@ function main() {
         showMode(history.state);
     })
 
+    const confirmationDialog = document.getElementById('confirmationDialog');
     /// handles keypup and keydown events. Starts timer etc.
-    document.getElementById("bodyid").addEventListener("keydown", function (event) {
+    document.getElementById("bodyid").addEventListener("keydown", async function (event) {
+        if (confirmationDialog.open) {
+            return;
+        }
         if (dialogOpen) {
             if ( this !== event.target &&
                 ( /textarea|select/i.test( event.target.nodeName ) ||
@@ -93,12 +97,13 @@ function main() {
 
         if (event.code == "KeyX" && !running & window.history.state != "select") {
             if (window.history.state == "recap") {
-                if (window.confirm("Are you sure you want to switch to train? This will reset your current recap progress")) {
+                if (await askConfirmation("Switch to training? Your current recap progress will be lost.", "Switch to training")) {
                     changeMode("train");
                 }
             } else {
                 changeMode("recap");
             }
+            return;
         }
 
 
@@ -140,7 +145,7 @@ function main() {
     /// keyup event for starting the timer
     document.getElementById("bodyid").addEventListener("keyup", function (event) {
         allowed = true;
-        if (!window.allowStartingTimer)
+        if (confirmationDialog.open || !window.allowStartingTimer)
             return; // preventing auto-repeat
         if (!running && !waiting && (event.code == "Space")) {
             timerStart();
@@ -172,6 +177,10 @@ function main() {
         changeMode(startState);
     } else {
         showMode('select');
+    }
+    if (sessionStorage.getItem('trainerDataImported')) {
+        sessionStorage.removeItem('trainerDataImported');
+        showToast('Trainer data imported.');
     }
     // document.body.style.display = "unset !important";
 }

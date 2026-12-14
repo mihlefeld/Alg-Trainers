@@ -327,10 +327,10 @@ function uploadLetterPairs() {
             var result = JSON.parse(e.target.result);
             currentSettings['letterpairs'] = result;
             saveSettings();
-            window.alert("Letter pair words changed successfully!")
+            showToast("Letter pair words updated.");
         } catch (e) {
             console.error(e);
-            window.alert("Something went wrong while parsing your letter pairs. The file should be a json mapping from your letter pair to a word.")
+            showToast("Could not import letter pairs. Choose a JSON file that maps letter pairs to words.");
         }
         
     }

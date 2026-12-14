@@ -20,7 +20,7 @@
 						<span>Times <span id='infoHeader'></span></span>
 						<span>Cases <span id="numCases"></span></span>
 					</div>
-					<span onclick="confirmClear();" class="material-symbols-outlined inlineButton">delete</span>
+					<span onclick="confirmClear();" class="material-symbols-outlined inlineButton" title="Clear all session times">delete</span>
 				</div>
 				<div id="times" class="colFlex" style="gap: 0.3em;">
 				</div>
@@ -32,12 +32,12 @@
 			<div id='last_scramble' class="colFlex" style="width: 100%;">
 				<span>Last Scramble</span>
 				<span id="last-scramble-buttons">
-					<span class='material-symbols-outlined inlineButton'
-						onclick='window.alert("No case to bookmark.")'>bookmark_add</span>
-					<span class='material-symbols-outlined inlineButton'
-						onclick='window.alert("No case to unselect.")'>close</span>
-					<span class='material-symbols-outlined inlineButton'
-						onclick='window.alert("No time to delete.")'>undo</span>
+					<span class='material-symbols-outlined inlineButton' title="Bookmark last case"
+						onclick='showToast("No case to bookmark.")'>bookmark_add</span>
+					<span class='material-symbols-outlined inlineButton' title="Toggle selection of last case"
+						onclick='showToast("No case to unselect.")'>close</span>
+					<span class='material-symbols-outlined inlineButton' title="Delete last time"
+						onclick='showToast("No time to delete.")'>undo</span>
 				</span>
 			</div>
 		</div>
@@ -55,6 +55,7 @@
 					</div>
 					<div id="modeButtons" class="colFlex">
 						<button class="material-symbols-outlined abutton largeButton"
+							title="Start recap of selected cases" aria-label="Start recap of selected cases"
 							onclick="changeMode('recap')">send</button>
 					</div>
 				</div>
@@ -79,11 +80,11 @@
 		<div class="dialogDiv colFlex borderedContainer">
 			<span onclick="closeDialog('hintWindow')" class="material-symbols-outlined abutton closeButton">Close</span>
 			<div class="borderedContainer rowFlex pad center" style="justify-content: space-between;">
-				<span id='prevButton' onclick="previousCase()"
+				<span id='prevButton' onclick="previousCase()" title="Previous case"
 					class="material-symbols-outlined abutton prevNext">arrow_back</span>
 				<span id='boxTitle'>
 				</span>
-				<span id='nextButton' onclick="nextCase()"
+				<span id='nextButton' onclick="nextCase()" title="Next case"
 					class="material-symbols-outlined abutton prevNext">arrow_forward</span>
 			</div>
 			<div class="borderedContainer colFlex center" style="background-color: var(--secondary);">
@@ -96,16 +97,16 @@
 			<div class="borderedContainer grow colFlex pad" style="min-height: 5em; justify-content: space-between;">
 				<div id='boxalg' class="rowFlex grow"></div>
 				<div class="rowFlex">
-					<span onclick="downloadCustomAlgs()" id="downloadButton" class="material-symbols-outlined abutton grow" >
+					<span onclick="downloadCustomAlgs()" id="downloadButton" class="material-symbols-outlined abutton grow" title="Export custom algorithms">
 						download
 					</span>
-					<label id="uploadButton" for="uploadFile" class="material-symbols-outlined abutton grow" >
+					<label id="uploadButton" for="uploadFile" class="material-symbols-outlined abutton grow" title="Import custom algorithms">
 						upload
-					</label><input type="file" id="uploadFile" style="display: none;" onchange="uploadCustomAlgs()">
-					<span onclick="editAlg()" id="editAlgButton" class="material-symbols-outlined abutton grow" >
+					</label><input type="file" id="uploadFile" style="display: none;" onchange="uploadCustomAlgs(this)">
+					<span onclick="editAlg()" id="editAlgButton" class="material-symbols-outlined abutton grow" title="Edit algorithms for this case">
 						edit
 					</span>
-					<span onclick="resetAlg()" id="resetAlgButton" class="material-symbols-outlined abutton grow" >
+					<span onclick="resetAlg()" id="resetAlgButton" class="material-symbols-outlined abutton grow" title="Reset custom algorithms for this case">
 						refresh
 					</span>
 				</div>
@@ -163,20 +164,20 @@
 			<div class="settingsEntry">
 				<div>Import/export</div>
 				<div class="plusMinus">
-					<label for="uploadLS" id="uploadLSLabel" class="material-symbols-outlined abutton" >
+					<label for="uploadLS" id="uploadLSLabel" class="material-symbols-outlined abutton" title="Import trainer data">
 						upload
 					</label><input type="file" id="uploadLS" style="display: none;" onchange="uploadLocalStorage()">
-					<button onclick="downloadLocalStorage()" type="button" class="material-symbols-outlined abutton">download</button>
+					<button onclick="downloadLocalStorage()" type="button" class="material-symbols-outlined abutton" title="Export trainer data" aria-label="Export trainer data">download</button>
 				</div>
 			</div>
 			<div class="settingsEntry">
 				<div>Algs</div>
 				<div class="plusMinus">
-					<label for="settingsUploadCustomAlgs" id="settingsUploadCustomAlgsLabel" class="material-symbols-outlined abutton" >
+					<label for="settingsUploadCustomAlgs" id="settingsUploadCustomAlgsLabel" class="material-symbols-outlined abutton" title="Import custom algorithms">
 						upload
-					</label><input type="file" id="settingsUploadCustomAlgs" style="display: none;" onchange="uploadCustomAlgs()">
-					<button onclick="downloadCustomAlgs()" type="button" class="material-symbols-outlined abutton">download</button>
-					<button onclick="resetAllAlgs()" type="button" class="material-symbols-outlined abutton">refresh</button>
+					</label><input type="file" id="settingsUploadCustomAlgs" style="display: none;" onchange="uploadCustomAlgs(this)">
+					<button onclick="downloadCustomAlgs()" type="button" class="material-symbols-outlined abutton" title="Export custom algorithms" aria-label="Export custom algorithms">download</button>
+					<button onclick="resetAllAlgs()" type="button" class="material-symbols-outlined abutton" title="Reset all custom algorithms" aria-label="Reset all custom algorithms">refresh</button>
 				</div>
 			</div>
 			<details class="settingsDetails" name="mainSettings">
@@ -276,7 +277,7 @@
 					<div class="settingsEntry">
 						<div>Change Letter Pairs</div>
 						<div class="plusMinus">
-							<label for="uploadLP" id="uploadLPLabel" class="material-symbols-outlined abutton" >
+							<label for="uploadLP" id="uploadLPLabel" class="material-symbols-outlined abutton" title="Import letter-pair words">
 								upload
 							</label><input type="file" id="uploadLP" style="display: none;" onchange="uploadLetterPairs()">
 							<button onclick="" type="button" class="material-symbols-outlined abutton">download</button>
@@ -438,4 +439,13 @@
 		</div>
 		<div class="dialogBackground" onclick="closeDialog('aboutDialog')"></div>
 	</dialog>
+
+	<dialog id="confirmationDialog" class="dialogDiv colFlex borderedContainer" aria-labelledby="confirmationMessage">
+		<div id="confirmationMessage"></div>
+		<form method="dialog" class="rowFlex">
+			<button type="submit" class="abutton" value="cancel" autofocus>Cancel</button>
+			<button type="submit" class="abutton" id="confirmationAction" value="confirm">Confirm</button>
+		</form>
+	</dialog>
+	<div id="trainerToast" class="borderedContainer" role="status" popover="manual"></div>
 </body>

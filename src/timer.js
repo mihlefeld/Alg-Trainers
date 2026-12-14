@@ -19,15 +19,21 @@ function showScramble() {
         window.allowStartingTimer = true;
     }
     var onclickS = `onclick='showHint(this, ${window.currentCase})'`;
-    document.getElementById("scramble").innerHTML = `<span ${onclickS}> ${s} </span><span class='inlineButton' style='font-size: 1em !important;' ${onclickS}>?</span>`;
+    document.getElementById("scramble").innerHTML = `<span ${onclickS}> ${s} </span><span class='inlineButton' title='Show hint for current case' style='font-size: 1em !important;' ${onclickS}>?</span>`;
 }
 
 function randomElement(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
-function confirmUnsel(i) {
-    if (confirm("Do you want to unselect case " + algsInfo[i]['name']  + "?")) {
+async function confirmUnsel(i) {
+    if (!algsInfo[i]) {
+        showToast('No case to unselect.');
+        return;
+    }
+    const isSelected = selCases.includes(i);
+    const action = isSelected ? 'Unselect' : 'Re-select';
+    if (await askConfirmation(`${action} case ${getAlgName(i)}?`, `${action} case`)) {
         var caseIndex = selCases.indexOf(i);
         var displayName = getAlgName(i);
         if (caseIndex >= 0) {
@@ -42,7 +48,7 @@ function confirmUnsel(i) {
     }
 }
 
-function bookmarkCase(i) {
+async function bookmarkCase(i) {
     if (!selectionPresets['Bookmarks']) {
         selectionPresets['Bookmarks'] = {
             'selCases': [],
@@ -54,11 +60,10 @@ function bookmarkCase(i) {
     var presetAlgsets = preset['selectedAlgSets'];
     var algset = algsInfo[i]['algset'];
     var caseIndex = presetSelcases.indexOf(i);
-    if (caseIndex >= 0) {
-        if (!window.confirm(`Are you sure you want to remove the bookmark from ${getAlgName(i)}`)) {
-            return;
-        }
+    if (caseIndex >= 0 && !(await askConfirmation(`Remove the bookmark from ${getAlgName(i)}?`, 'Remove bookmark'))) {
+        return;
     }
+    const bookmarkButton = document.getElementById('bookmarkButton');
     if (caseIndex >= 0) {
         presetSelcases.splice(caseIndex, 1);
         var algsetsInSel = {};
@@ -66,14 +71,16 @@ function bookmarkCase(i) {
             algsetsInSel[algsInfo[caseId]['algset']] = true;
         }
         preset['selectedAlgSets'] = algsetsInSel;
-        document.getElementById('bookmarkButton').innerText = "bookmark_add";
+        bookmarkButton.innerText = "bookmark_add";
+        bookmarkButton.title = "Bookmark last case";
         if (presetSelcases.length == 0) {
             delete selectionPresets['Bookmarks'];
         }
     } else {
         presetSelcases.push(i);
         presetAlgsets[algset] = true;
-        document.getElementById('bookmarkButton').innerText = "bookmark_remove";
+        bookmarkButton.innerText = "bookmark_remove";
+        bookmarkButton.title = "Remove bookmark from last case";
     }
     localStorage.setItem(selectionArrayKey + 'Presets', JSON.stringify(selectionPresets));
 }
@@ -82,10 +89,10 @@ function getBookmarkButton(i) {
     if (selectionPresets['Bookmarks']) {
         var index = selectionPresets['Bookmarks']['selCases'].indexOf(i);
         if (index >= 0) {
-            return `<span id='bookmarkButton' class='material-symbols-outlined inlineButton' onclick='bookmarkCase(${i})'>bookmark_remove</span>`;
+            return `<span id='bookmarkButton' class='material-symbols-outlined inlineButton' title='Remove bookmark from last case' onclick='bookmarkCase(${i})'>bookmark_remove</span>`;
         }
     }
-    return `<span id='bookmarkButton' class='material-symbols-outlined inlineButton' onclick='bookmarkCase(${i})'>bookmark_add</span>`;
+    return `<span id='bookmarkButton' class='material-symbols-outlined inlineButton' title='Bookmark last case' onclick='bookmarkCase(${i})'>bookmark_add</span>`;
 }
 
 function displayPracticeInfo() {
@@ -105,8 +112,8 @@ function generateScramble() {
         document.getElementById("last_scramble").innerHTML = `<span>Last scramble: ${window.currentScramble}`
         + ` <span id='showHintcurrentCaseButton' onclick='showHint(this,${window.currentCase})' class='caseNameStats'>(${getAlgName(window.currentCase)})</span></span><span id='last-scramble-buttons'>`
         + getBookmarkButton(window.currentCase)
-        + `<span class='material-symbols-outlined inlineButton' onclick='confirmUnsel(${window.currentCase})'>close</span>`
-        + `<span class='material-symbols-outlined inlineButton' onclick='confirmRemLast();'>undo</span></span>`;
+        + `<span class='material-symbols-outlined inlineButton' title='Toggle selection of last case' onclick='confirmUnsel(${window.currentCase})'>close</span>`
+        + `<span class='material-symbols-outlined inlineButton' title='Delete last time' onclick='confirmRemLast();'>undo</span></span>`;
     }
     displayPracticeInfo();
     // get random case
@@ -397,9 +404,9 @@ function updateInstancesIndeces() {
 }
 
 /// requests confirmation and deletes result
-function confirmRem(i) {
+async function confirmRem(i) {
     var inst = window.timesArray[i];
-    if (confirm("Are you sure you want to remove this time?\n\n" + inst["time"])) {
+    if (await askConfirmation(`Remove this time?\n\n${inst["time"]}`, 'Remove time')) {
         removeTime(i);
         updateInstancesIndeces();
         renderTimeDetails(inst["case"]);
@@ -414,16 +421,16 @@ function confirmRemLast() {
 }
 
 /// requests confirmation and empty times array (clear session)
-function confirmClear() {
-    if (confirm("Are you sure you want to clear session?")) {
+async function confirmClear() {
+    if (await askConfirmation('Clear all times in this session?', 'Clear session')) {
         window.timesArray = [];
         document.getElementById('infoHeader').innerHTML = ('')
         displayStats();
     }
 }
 
-function saveAlgs() {
-    return saveLocal(selectionArrayKey + "customAlgs", JSON.stringify(customAlgs));
+function saveAlgs(algs = customAlgs) {
+    return saveLocal(selectionArrayKey + "customAlgs", JSON.stringify(algs));
 }
 
 function loadAlgs() {
@@ -435,14 +442,17 @@ function loadAlgs() {
 
 function editAlg() {
     var textArea = document.getElementById('algorithmsInput')
+    const editButton = document.getElementById('editAlgButton');
     if (textArea.disabled) {
         document.getElementById('algorithmsInput').disabled = false
-        document.getElementById('editAlgButton').innerText = 'check'
+        editButton.innerText = 'check'
+        editButton.title = 'Save algorithms for this case';
         return
     } 
     else {
         document.getElementById('algorithmsInput').disabled = true
-        document.getElementById('editAlgButton').innerText = 'edit'
+        editButton.innerText = 'edit'
+        editButton.title = 'Edit algorithms for this case';
         var caseAlgsInfo = JSON.parse(JSON.stringify(algsInfo[hintCase]));
         caseAlgsInfo["a"] = textArea.value.split('\n').filter((line) => line.length > 0)
         customAlgs[hintCase] = caseAlgsInfo
@@ -452,23 +462,27 @@ function editAlg() {
 
 }
 
-function resetAlg() {
-    if (confirm("Do you want to reset the custom algs for this case?")) {
+async function resetAlg() {
+    if (await askConfirmation('Reset the custom algorithms for this case?', 'Reset algorithms')) {
         delete customAlgs[hintCase]
         saveAlgs();
-        showHint(hintCase);
+        renderHint(hintCase);
+        showToast('Custom algorithms for this case reset.');
     }
 }
 
-function resetAllAlgs() {
-    if (confirm("Do yo want to reset all your custom algs entered to this trainer?")) {
+async function resetAllAlgs() {
+    if (await askConfirmation('Reset all custom algorithms for this trainer?', 'Reset algorithms')) {
         customAlgs = {};
         saveAlgs();
+        showToast('Custom algorithms for this trainer reset.');
     }
 }
 
 function renderHint(i) {
-    document.getElementById('editAlgButton').innerText = "edit"
+    const editButton = document.getElementById('editAlgButton');
+    editButton.innerText = "edit"
+    editButton.title = 'Edit algorithms for this case';
     var setup = scramblesMap[i];
     var group = getAlgGroup(i);
     var name = getAlgName(i);
@@ -497,14 +511,11 @@ function renderHint(i) {
     for (const alg of currentAlgs) {
         longestAlgLength = Math.max(longestAlgLength, alg.length)
     }
-    var algsStr = `<div class='colFlex' style='width: 100%'><label for='algorithmsInput'>Algorithms:</label><textarea id='algorithmsInput' disabled='true' cols='${longestAlgLength}'>`
-    for(const alg of currentAlgs) {
-        algsStr += alg + "\n"
-    }
-    algsStr += "</textarea></div>"
+    var algsStr = `<div class='colFlex' style='width: 100%'><label for='algorithmsInput'>Algorithms:</label><textarea id='algorithmsInput' disabled='true' cols='${longestAlgLength}'></textarea></div>`;
     document.getElementById('prevButton').style.opacity = i == 1 ? 0 : 1;
     document.getElementById('nextButton').style.opacity = i == Object.keys(algsInfo).length ? 0 : 1;
     document.getElementById("boxalg").innerHTML = algsStr;
+    document.getElementById('algorithmsInput').value = currentAlgs.join('\n');
     if (setup) {
         document.getElementById("boxsetup").innerHTML = "Setup:<br/>" + setup[0];
     } else {
@@ -543,28 +554,33 @@ function downloadCustomAlgs() {
 
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
+    showToast('Custom algorithms download started.');
 }
 
-function uploadCustomAlgs() {
-    var files = document.getElementById('uploadFile').files;
-    if (files.length != 1) {
-        return false;
+async function uploadCustomAlgs(input) {
+    const file = input.files[0];
+    if (!file) {
+        return;
     }
-    
-    var fr = new FileReader();
-    
-    fr.onload = function(e) { 
-        try {
-            var result = JSON.parse(e.target.result)
-            customAlgs = result
-            renderHint(hintCase)
-        } catch (e) {
-            console.error(e);
-        }
-        
-    }
+    input.value = '';
 
-    fr.readAsText(files.item(0));
+    try {
+        const imported = JSON.parse(await file.text());
+        if (!imported || typeof imported !== 'object' || Array.isArray(imported) ||
+            Object.values(imported).some((entry) => !Array.isArray(entry?.a) ||
+                entry.a.some((alg) => typeof alg !== 'string'))) {
+            throw new Error('Invalid custom algorithms export');
+        }
+        saveAlgs(imported);
+        customAlgs = imported;
+        if (document.getElementById('hintWindow').open) {
+            renderHint(hintCase);
+        }
+        showToast('Custom algorithms imported.');
+    } catch (error) {
+        console.error(error);
+        showToast('Could not import custom algorithms. Choose a custom algorithms export file.');
+    }
 }
 
 function nextCase() {
