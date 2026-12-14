@@ -16,6 +16,8 @@ function showMode(m)
 {
     if (window.running) {
         timerAbort();
+    } else if (holdReadyAt !== null) {
+        cancelTimerHold();
     }
     if (m == null) {
         m = 'select'

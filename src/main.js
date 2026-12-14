@@ -1,5 +1,55 @@
 var baseUrl;
 var blobUrls = {};
+let combined = {};
+
+function renderCubeDiagram(caseId, palette = currentSettings.cubecolors) {
+    let svg = combined[caseId];
+    if (!svg) {
+        return '';
+    }
+    for (const [key, value] of Object.entries(defaultCubeColors.default)) {
+        svg = svg.replaceAll(value, `cc-${key}`);
+    }
+    for (const [key, value] of Object.entries({ ...defaultCubeColors.default, ...palette })) {
+        svg = svg.replaceAll(`cc-${key}`, value);
+    }
+    return svg;
+}
+
+function getCubeDiagramUrl(caseId) {
+    if (!combined[caseId]) {
+        return '';
+    }
+    if (!blobUrls[caseId]) {
+        const svg = renderCubeDiagram(caseId);
+        blobUrls[caseId] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    }
+    return blobUrls[caseId];
+}
+
+function refreshCubeDiagrams() {
+    const previousUrls = blobUrls;
+    blobUrls = {};
+    for (const image of document.querySelectorAll('img[data-cube-case]')) {
+        image.src = getCubeDiagramUrl(image.dataset.cubeCase);
+    }
+    for (const url of Object.values(previousUrls)) {
+        URL.revokeObjectURL(url);
+    }
+}
+
+function previewCubeColors(picker) {
+    const preview = document.getElementById('cubeColorPreview');
+    const caseId = combined[window.currentCase] ? window.currentCase : Object.keys(combined)[0];
+    const palette = picker
+        ? { ...currentSettings.cubecolors, [picker.id.slice(3)]: picker.value }
+        : currentSettings.cubecolors;
+    const svg = renderCubeDiagram(caseId, palette);
+    preview.hidden = !svg;
+    if (svg) {
+        preview.querySelector('img').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    }
+}
 
 function resize(event) {
     if (window.history.state != 'select') {
@@ -54,12 +104,16 @@ function main() {
         showMode(history.state);
     })
 
+    const confirmationDialog = document.getElementById('confirmationDialog');
     /// handles keypup and keydown events. Starts timer etc.
-    document.getElementById("bodyid").addEventListener("keydown", function (event) {
+    document.getElementById("bodyid").addEventListener("keydown", async function (event) {
+        if (confirmationDialog.open) {
+            return;
+        }
         if (dialogOpen) {
             if ( this !== event.target &&
                 ( /textarea|select/i.test( event.target.nodeName ) ||
-                event.target.type === "text") ) {
+                event.target.type === "text" || event.target.type === "number") ) {
                 return;
             }
           if (event.code == "Escape") {
@@ -93,12 +147,13 @@ function main() {
 
         if (event.code == "KeyX" && !running & window.history.state != "select") {
             if (window.history.state == "recap") {
-                if (window.confirm("Are you sure you want to switch to train? This will reset your current recap progress")) {
+                if (await askConfirmation("Switch to training? Your current recap progress will be lost.", "Switch to training")) {
                     changeMode("train");
                 }
             } else {
                 changeMode("recap");
             }
+            return;
         }
 
 
@@ -131,7 +186,7 @@ function main() {
             }
             return;
         }
-        else if (event.code == "Space") {
+        else if (event.code == "Space" && holdReadyAt === null) {
             timerSetReady();
             return;
         }
@@ -140,12 +195,16 @@ function main() {
     /// keyup event for starting the timer
     document.getElementById("bodyid").addEventListener("keyup", function (event) {
         allowed = true;
-        if (!window.allowStartingTimer)
+        if (confirmationDialog.open || !window.allowStartingTimer) {
+            if (event.code === 'Space' && holdReadyAt !== null) {
+                cancelTimerHold();
+            }
             return; // preventing auto-repeat
+        }
         if (!running && !waiting && (event.code == "Space")) {
             timerStart();
         }
-        else {
+        else if (holdReadyAt === null) {
             timerAfterStop();
         }
     });
@@ -154,7 +213,12 @@ function main() {
     timerDiv.addEventListener("pointerdown", handleTouchStart, false);
     timerDiv.addEventListener("pointerup", handleTouchEnd, false);
     timerDiv.addEventListener("pointermove", (event) => {event.preventDefault();}, false);
-    timerDiv.addEventListener("pointercancel", (event) => {event.preventDefault();}, false);
+    timerDiv.addEventListener("pointercancel", (event) => {
+        event.preventDefault();
+        if (holdReadyAt !== null) {
+            cancelTimerHold();
+        }
+    }, false);
     window.addEventListener('keydown', function (e) {
         if (e.code == 'Space' && (e.target == document.body || e.target.tagName == "DIALOG")) {
             e.preventDefault();
@@ -172,6 +236,10 @@ function main() {
         changeMode(startState);
     } else {
         showMode('select');
+    }
+    if (sessionStorage.getItem('trainerDataImported')) {
+        sessionStorage.removeItem('trainerDataImported');
+        showToast('Trainer data imported.');
     }
     // document.body.style.display = "unset !important";
 }
@@ -197,24 +265,6 @@ fetchAll("selected_algsets.json", "groups_info.json", "algsets_info.json", "algs
             Object.assign(selectionPresets['Default']['selCases'], selCases);
             Object.assign(selectionPresets['Default']['selectedAlgSets'], window.selectedAlgSets);
             loadSettings();
-            Object.entries(combined).map((entry) => {
-                if (k in blobUrls) {
-                    return;
-                }
-                var k = entry[0];
-                var svg = entry[1];
-                for (const [key, value] of Object.entries(defaultSettings['cubecolors'])) {
-                    svg = svg.replaceAll(value, `cc-${key}`)
-                }
-                for (const [key, value] of Object.entries(currentSettings['cubecolors'])) {
-                    svg = svg.replaceAll(`cc-${key}`, value)
-
-                }
-                const blob = new Blob([svg], {type: 'image/svg+xml'});
-                const url = URL.createObjectURL(blob);
-                blobUrls[k] = url;
-                }
-            )
         }
     ).then((_) => {
         fetch("../template.html")

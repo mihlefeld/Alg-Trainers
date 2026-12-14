@@ -2,6 +2,7 @@ var defaultColors = {
     'light': {
         '--text': "oklch(25% 0 0)",
         '--background': "oklch(96% 0.01 97)",
+        '--panel': "oklch(86% 0.01 97)",
         '--secondary': "oklch(75% 0.09 99)",
         '--primary': "oklch(45% 0.08 136)",
         '--accent': "oklch(85% 0.16 98)"
@@ -9,6 +10,7 @@ var defaultColors = {
     "dark": {
         '--text': "oklch(99% 0 91)",
         '--background': "oklch(33% 0.0 0)",
+        '--panel': "oklch(23% 0 0)",
         '--secondary': "oklch(69% 0.09 98)",
         '--primary': "oklch(82% 0.07 135)", 
         '--accent': "oklch(91% 0.16 98)"
@@ -20,7 +22,7 @@ var defaultSettings = {
     'scrambleSize': 2,
     'weightedChoice': true,
     'weightedChoiceTime' : false,
-    'enableHoldDelay': true,
+    'holdDelaySeconds': 0.2,
     'colors': {},
     'cubecolors': {
         "white": "#fafafa",
@@ -39,6 +41,7 @@ var defaultSettings = {
     },
     'selectedAlgSets': {},
     'trainerScrambleOverrides': {},
+    'scrambleFromEif': false,
     'letterSchemeCorners': "abcdefghijklmnopqrstuvwx",
     'letterSchemeEdges': "abcdefghijklmnopqrstuvwx",
     'letterpairs': {},
@@ -98,11 +101,16 @@ function loadSettings() {
     var loaded = localStorage.getItem('ALLGSettings');
     if (loaded != null) {    
         currentSettings = JSON.parse(localStorage.getItem('ALLGSettings'));
+        if (!Number.isFinite(currentSettings.holdDelaySeconds) || currentSettings.holdDelaySeconds < 0) {
+            currentSettings.holdDelaySeconds = currentSettings.enableHoldDelay === false ? 0 : defaultSettings.holdDelaySeconds;
+        }
+        delete currentSettings.enableHoldDelay;
         for (const [key, value] of Object.entries(defaultSettings)) {
             if (!(key in currentSettings)) {
                 currentSettings[key] = value;
             }
         }
+        currentSettings.colors['--panel'] ??= getDarkerBackground(toSrgb(new Color(currentSettings.colors['--background'])));
     };
 }
 
@@ -119,6 +127,10 @@ function toSrgb(color) {
     return color.toGamut({'space': 'sRGB'});
 }
 
+function toHexColor(color) {
+    return color.to('srgb').toString({ format: 'hex', collapse: false });
+}
+
 function toOklchStr(color) {
     var s = 'oklch(';
     s += Math.round(100 * color.oklch.l) + '% ';
@@ -128,26 +140,37 @@ function toOklchStr(color) {
     return s;
 }
 
-function computeColors() {
+function getDarkerBackground(color) {
+    color.oklch.l -= 0.1;
+    return toOklchStr(color);
+}
+
+function computeColors(previewPicker) {
     var body = document.body;
     var contrastAlg = 'WCAG21';
     var minContrast = 3;
-    var textColor = toSrgb(new Color(currentSettings.colors['--text']));
-    var backgroundColor = toSrgb(new Color(currentSettings.colors['--background']));
-    var secondaryColor = toSrgb(new Color(currentSettings.colors['--secondary']));
-    var primaryColor = toSrgb(new Color(currentSettings.colors['--primary']));
-    var accentColor = toSrgb(new Color(currentSettings.colors['--accent']));
-    currentSettings.colors['--text'] = toOklchStr(textColor);
-    currentSettings.colors['--background'] = toOklchStr(backgroundColor);
-    currentSettings.colors['--secondary'] = toOklchStr(secondaryColor);
-    currentSettings.colors['--primary'] = toOklchStr(primaryColor);
-    currentSettings.colors['--accent'] = toOklchStr(accentColor);
-    for (const [key, color] of Object.entries(currentSettings['colors'])) {
-        try {
-            document.getElementById(key).value = color;
-        } catch (e) {}
-        body.style.setProperty(key, color);
+    const minPanelContrast = 4.5;
+    const colors = {};
+    for (const [key, savedColor] of Object.entries(currentSettings.colors)) {
+        const value = previewPicker?.id === key ? previewPicker.value : savedColor;
+        const color = toSrgb(new Color(value));
+        colors[key] = color;
+        body.style.setProperty(key, value);
+        if (!previewPicker) {
+            const picker = document.getElementById(key);
+            if (picker) {
+                picker.value = toHexColor(color);
+            }
+        }
     }
+    const {
+        '--text': textColor,
+        '--background': backgroundColor,
+        '--panel': panelColor,
+        '--secondary': secondaryColor,
+        '--primary': primaryColor,
+        '--accent': accentColor
+    } = colors;
 
     var contrastBackText = backgroundColor.contrast(textColor, contrastAlg);
     var contrastBacksecondary = backgroundColor.contrast(secondaryColor, contrastAlg);
@@ -163,47 +186,48 @@ function computeColors() {
     body.style.setProperty('--primaryText', primaryText);
     body.style.setProperty('--accentText', accentText);
 
+    let panelText = 'var(--text)';
+    if (panelColor.contrast(textColor, contrastAlg) < minPanelContrast) {
+        panelText = panelColor.contrast(new Color('#ffffff'), contrastAlg) > panelColor.contrast(new Color('#000000'), contrastAlg)
+            ? '#ffffff' : '#000000';
+    }
+    body.style.setProperty('--panelText', panelText);
+
     if (contrastBackprimary < minContrast) {
         var sign = primaryColor.oklch.l > backgroundColor.oklch.l ? 1 : -1;
         primaryColor.oklch.l += sign * 0.3;
     }
     body.style.setProperty('--primaryBG', toOklchStr(primaryColor));
+    body.style.setProperty('--panelLink', panelColor.contrast(primaryColor, contrastAlg) >= minPanelContrast
+        ? 'var(--primaryBG)' : 'var(--panelText)');
     primaryColor.oklch.l += backgroundColor.oklch.l > primaryColor.oklch.l ? 0.1 : -0.1;
     body.style.setProperty('--primaryBGHover', toOklchStr(primaryColor));
     secondaryColor.oklch.l += backgroundColor.oklch.l > secondaryColor.oklch.l ? 0.1 : -0.1;
     body.style.setProperty('--secondaryHover', toOklchStr(secondaryColor));
     accentColor.oklch.l += backgroundColor.oklch.l > accentColor.oklch.l ? 0.1 : -0.1;
     body.style.setProperty('--accentHover', toOklchStr(accentColor));
-    backgroundColor.oklch.l -= 0.1;
-    body.style.setProperty('--backgroundDarker', toOklchStr(backgroundColor));
+    body.style.setProperty('--backgroundDarker', getDarkerBackground(backgroundColor));
     try {
-        document.getElementById('timer').style.color = toOklchStr(textColor);
+        document.getElementById('timer').style.color = 'var(--text)';
     } catch(e) {}
 }
 
-function changeUiElementColor(target, color) {
-    var contrastAlg = 'WCAG21';
-    var color = toSrgb(new Color(color));
-    var textColor = toSrgb(new Color(currentSettings.colors['--text']));
-    var backgroundColor = toSrgb(new Color(currentSettings.colors['--background']));
-    var contrastText = color.contrast(textColor, contrastAlg);
-    var contrastBack = color.contrast(backgroundColor, contrastAlg);
-    if (contrastText > contrastBack) {
-        target.style.color = textColor.toString({format: "oklch"});
-    } else {
-        target.style.color = backgroundColor.toString({format: "oklch"});
+function loadCubeColorPickers() {
+    for (const [key, value] of Object.entries(defaultCubeColors.default)) {
+        const picker = document.getElementById(`cc-${key}`);
+        picker.value = toHexColor(toSrgb(new Color(currentSettings.cubecolors[key] ?? value)));
     }
-    target.style.backgroundColor = toOklchStr(color);
-    target.value = toOklchStr(color);
+    previewCubeColors();
 }
 
 function applySettings() {
     try {    
         document.getElementById('timer').style.fontSize = currentSettings['timerSize'] + "em";
         document.getElementById('scramble').style.fontSize = currentSettings['scrambleSize'] + "em";
-        document.getElementById("hold_delay_on_off").checked = currentSettings['enableHoldDelay'];
+        document.getElementById('holdDelaySeconds').value = currentSettings.holdDelaySeconds;
         document.getElementById("weighted_choice_on_off").checked = currentSettings['weightedChoice'];
         document.getElementById("weighted_choice_time_on_off").checked = currentSettings['weightedChoiceTime']
+        document.getElementById('scrambleFromEif').checked = currentSettings.scrambleFromEif;
         document.getElementById('cornerSchemeInput').value = currentSettings['letterSchemeCorners'];
         document.getElementById('edgeSchemeInput').value = currentSettings['letterSchemeEdges'];
         document.getElementById('edges_letter_pairs_on_off').checked = currentSettings['useEdgesLetterPairs'];
@@ -270,18 +294,20 @@ function adjustSize(item, inc) {
 }
 
 function changeColor(event) {
-    var newColor = event.target.value;
-    var id = event.target.id;
-    currentSettings['colors'][id] = newColor;
-    document.body.style.setProperty(id, newColor);
+    currentSettings.colors[event.target.id] = event.target.value;
     computeColors();
     saveSettings();
 }
 
-function changeCubeColor(event, key) {
-    changeUiElementColor(event.srcElement, event.srcElement.value)
-    currentSettings['cubecolors'][key]  = event.srcElement.value;
+function applyCubeColors(palette) {
+    currentSettings.cubecolors = palette;
     saveSettings();
+    loadCubeColorPickers();
+    refreshCubeDiagrams();
+}
+
+function changeCubeColor(picker) {
+    applyCubeColors({ ...currentSettings.cubecolors, [picker.id.slice(3)]: picker.value });
 }
 
 function changeSettingsKey(event, key) {
@@ -289,23 +315,49 @@ function changeSettingsKey(event, key) {
     saveSettings();
 }
 
-function resetCubeColors(key) {
-    for ([key, value] of Object.entries(defaultCubeColors[key])) {
-        changeUiElementColor(document.getElementById(`cc-${key}`), value);
-        currentSettings['cubecolors'][key] = value;
+function matchesPalette(colors, preset) {
+    return Object.entries(preset).every(([key, value]) => {
+        const current = colors[key];
+        return current === value || (current != null &&
+            toHexColor(toSrgb(new Color(current))) === toHexColor(toSrgb(new Color(value))));
+    });
+}
+
+async function canApplyPalette(colors, preset, presets, message, action) {
+    if (matchesPalette(colors, preset)) {
+        return false;
     }
+    return Object.values(presets).some((preset) => matchesPalette(colors, preset)) ||
+        askConfirmation(message, action);
+}
+
+async function resetCubeColors(presetName) {
+    const preset = defaultCubeColors[presetName];
+    if (!await canApplyPalette(currentSettings.cubecolors, preset, defaultCubeColors,
+        'Apply this cube color preset? Your custom cube colors will be replaced.', 'Apply cube colors')) {
+        return;
+    }
+    applyCubeColors({ ...currentSettings.cubecolors, ...preset });
+}
+
+async function resetStyle(theme) {
+    const preset = defaultColors[theme];
+    if (!await canApplyPalette(currentSettings.colors, preset, defaultColors,
+        `Switch to the ${theme} theme? Your custom theme colors will be replaced.`, 'Switch theme')) {
+        return;
+    }
+    Object.assign(currentSettings.colors, preset);
+    computeColors();
     saveSettings();
 }
 
-function resetStyle(dark) {
-    var body = document.body;
-    Object.assign(currentSettings['colors'], defaultColors[dark]);
-    for (const [key, value] of Object.entries(currentSettings['colors'])) {
-        document.getElementById(key).value = value;
-        body.style.setProperty(key, value);
+function changeHoldDelay(input) {
+    const seconds = input.valueAsNumber;
+    if (Number.isFinite(seconds) && seconds >= 0) {
+        currentSettings.holdDelaySeconds = seconds;
+        saveSettings();
     }
-    computeColors();
-    saveSettings();
+    input.value = currentSettings.holdDelaySeconds;
 }
 
 function toggleSetting(element, key) {
@@ -327,10 +379,10 @@ function uploadLetterPairs() {
             var result = JSON.parse(e.target.result);
             currentSettings['letterpairs'] = result;
             saveSettings();
-            window.alert("Letter pair words changed successfully!")
+            showToast("Letter pair words updated.");
         } catch (e) {
             console.error(e);
-            window.alert("Something went wrong while parsing your letter pairs. The file should be a json mapping from your letter pair to a word.")
+            showToast("Could not import letter pairs. Choose a JSON file that maps letter pairs to words.");
         }
         
     }

@@ -67,6 +67,9 @@ body {
     --background: #222222;
     --backgroundDarker: #111;
     --text: #ffffff;
+    --panel: var(--backgroundDarker);
+    --panelText: var(--text);
+    --panelLink: var(--primaryBG);
     --secondary: #ffd700;
     --secondaryHover: var(--secondary);
     --secondaryText: var(--text);
@@ -108,11 +111,14 @@ dialog[open] {
     scale: 1;
     opacity: 1;
     margin: 0;
-    background-color: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
     overflow: scroll;
+}
+
+dialog[open]:not(#confirmationDialog) {
+    background-color: transparent;
 }
 
 .dialogBackground {
@@ -128,9 +134,26 @@ dialog[open] {
     cursor: pointer;
 }
 
-.dialogDiv {
-    background-color: var(--backgroundDarker);
+.themePanel,
+.dialogDiv,
+#trainerToast {
+    background-color: var(--panel);
+    color: var(--panelText);
+}
+
+.themePanel a {
+    color: var(--panelLink);
+}
+
+.themePanel a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.dialogDiv .borderedContainer {
     color: var(--text);
+}
+
+.dialogDiv {
     border-radius: var(--borderRadius);
     margin: 0;
     padding: 0.3em;
@@ -143,6 +166,55 @@ dialog[open] {
 
 dialog:focus {
     outline: none;
+}
+
+#confirmationDialog[open] {
+    inset: 0;
+    margin: auto;
+    width: min(26em, calc(100% - 2em));
+    height: fit-content;
+    max-height: calc(100% - 2em);
+    box-sizing: border-box;
+    padding: 0.8em;
+    gap: 0.8em;
+    align-items: stretch;
+    overflow: auto;
+}
+
+#confirmationDialog::backdrop {
+    cursor: default;
+}
+
+#confirmationMessage {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#confirmationDialog form {
+    justify-content: flex-end;
+}
+
+#confirmationDialog button:focus-visible {
+    outline: 2px solid var(--panelText);
+    outline-offset: 2px;
+}
+
+#trainerToast {
+    position: fixed;
+    inset: auto 0 1em;
+    z-index: 1;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: min(28em, calc(100% - 2em));
+    box-sizing: border-box;
+    padding: 0.55em 0.8em;
+    border-color: var(--primaryBG);
+    box-shadow: 0 3px 12px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+}
+
+#trainerToast:empty {
+    display: none;
 }
 
 .puzzle-header {

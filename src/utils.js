@@ -1,6 +1,39 @@
 var dialogOpen = false;
 var dialogOpenId = null;
 
+function askConfirmation(message, actionLabel) {
+    const dialog = document.getElementById('confirmationDialog');
+    if (dialog.open) {
+        return Promise.resolve(false);
+    }
+
+    document.getElementById('confirmationMessage').textContent = message;
+    document.getElementById('confirmationAction').textContent = actionLabel;
+    dialog.returnValue = '';
+    dialog.showModal();
+
+    return new Promise((resolve) => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+    });
+}
+
+let toastTimeout;
+
+function showToast(message) {
+    const toast = document.getElementById('trainerToast');
+    const container = document.getElementById(dialogOpenId) || document.body;
+    if (toast.parentElement !== container) {
+        container.append(toast);
+    }
+    toast.textContent = message;
+    toast.showPopover?.();
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        toast.hidePopover?.();
+        toast.textContent = '';
+    }, 4500);
+}
+
 function closeDialog(id) {
     var dialog = document.getElementById(id);
     dialog.close();
@@ -12,10 +45,7 @@ function closeDialog(id) {
 
 function openDialog(id) {
     if (id == 'settings') {
-        for (const [key, value] of Object.entries(currentSettings['cubecolors'])) {
-            var target = document.getElementById(`cc-${key}`);
-            changeUiElementColor(target, value);
-        }   
+        loadCubeColorPickers();
     }
     document.getElementById(id).showModal();
     dialogOpen = true;
@@ -70,28 +100,62 @@ function makeHtmlDisplayableTime(r) {
     return resultString;
 }
 
-function uploadLocalStorage() {
-    var files = document.getElementById('uploadLS').files;
-    if (files.length != 1) {
+function preservesSavedData(saved, imported) {
+    if (saved === imported) {
+        return true;
+    }
+    if (!saved || !imported || typeof saved !== 'object' || typeof imported !== 'object' ||
+        Array.isArray(saved) !== Array.isArray(imported)) {
         return false;
     }
-    
-    var fr = new FileReader();
-    
-    fr.onload = function(e) { 
-        try {
-            var result = JSON.parse(e.target.result)
-            for ([key, value] of Object.entries(result)) {
-                saveLocal(key, value);
-            }
-            location.reload()
-        } catch (e) {
-            console.error(e);
-        }
-        
-    }
+    return Object.entries(saved).every(([key, value]) =>
+        Object.hasOwn(imported, key) && preservesSavedData(value, imported[key]));
+}
 
-    fr.readAsText(files.item(0));
+function wouldOverwriteSavedData(key, value) {
+    const existing = localStorage.getItem(key);
+    if (existing === null || existing === value) {
+        return false;
+    }
+    try {
+        const saved = JSON.parse(existing);
+        if (saved === null || (typeof saved === 'object' && Object.keys(saved).length === 0)) {
+            return false;
+        }
+        return !preservesSavedData(saved, JSON.parse(value));
+    } catch {
+        return true;
+    }
+}
+
+async function uploadLocalStorage() {
+    const input = document.getElementById('uploadLS');
+    const file = input.files[0];
+    if (!file) {
+        return;
+    }
+    input.value = '';
+
+    try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== 'object' || Array.isArray(data) ||
+            Object.values(data).some((value) => typeof value !== 'string')) {
+            throw new Error('Invalid trainer data export');
+        }
+        const entries = Object.entries(data);
+        if (entries.some(([key, value]) => wouldOverwriteSavedData(key, value)) &&
+            !await askConfirmation('Import this backup? It will overwrite some of your saved trainer data.', 'Import backup')) {
+            return;
+        }
+        for (const [key, value] of entries) {
+            saveLocal(key, value);
+        }
+        sessionStorage.setItem('trainerDataImported', 'true');
+        location.reload();
+    } catch (error) {
+        console.error(error);
+        showToast('Could not import trainer data. Choose a trainer data export file.');
+    }
 }
 
 function downloadLocalStorage() {
@@ -110,6 +174,7 @@ function downloadLocalStorage() {
 
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
+    showToast('Trainer data download started.');
 }
 
 function get_blind_word_from_letter_pair(letter_pair) {
