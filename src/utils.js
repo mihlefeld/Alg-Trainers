@@ -45,10 +45,7 @@ function closeDialog(id) {
 
 function openDialog(id) {
     if (id == 'settings') {
-        for (const [key, value] of Object.entries(currentSettings['cubecolors'])) {
-            var target = document.getElementById(`cc-${key}`);
-            changeUiElementColor(target, value);
-        }   
+        loadCubeColorPickers();
     }
     document.getElementById(id).showModal();
     dialogOpen = true;

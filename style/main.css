@@ -67,6 +67,9 @@ body {
     --background: #222222;
     --backgroundDarker: #111;
     --text: #ffffff;
+    --panel: var(--backgroundDarker);
+    --panelText: var(--text);
+    --panelLink: var(--primaryBG);
     --secondary: #ffd700;
     --secondaryHover: var(--secondary);
     --secondaryText: var(--text);
@@ -131,9 +134,26 @@ dialog[open]:not(#confirmationDialog) {
     cursor: pointer;
 }
 
-.dialogDiv {
-    background-color: var(--backgroundDarker);
+.themePanel,
+.dialogDiv,
+#trainerToast {
+    background-color: var(--panel);
+    color: var(--panelText);
+}
+
+.themePanel a {
+    color: var(--panelLink);
+}
+
+.themePanel a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.dialogDiv .borderedContainer {
     color: var(--text);
+}
+
+.dialogDiv {
     border-radius: var(--borderRadius);
     margin: 0;
     padding: 0.3em;
@@ -159,7 +179,6 @@ dialog:focus {
     gap: 0.8em;
     align-items: stretch;
     overflow: auto;
-    background-color: var(--backgroundDarker);
 }
 
 #confirmationDialog::backdrop {
@@ -176,7 +195,7 @@ dialog:focus {
 }
 
 #confirmationDialog button:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--panelText);
     outline-offset: 2px;
 }
 
@@ -189,9 +208,7 @@ dialog:focus {
     max-width: min(28em, calc(100% - 2em));
     box-sizing: border-box;
     padding: 0.55em 0.8em;
-    background-color: var(--backgroundDarker);
     border-color: var(--primaryBG);
-    color: var(--text);
     box-shadow: 0 3px 12px rgb(0 0 0 / 0.35);
     pointer-events: none;
 }

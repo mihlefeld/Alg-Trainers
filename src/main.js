@@ -1,5 +1,55 @@
 var baseUrl;
 var blobUrls = {};
+let combined = {};
+
+function renderCubeDiagram(caseId, palette = currentSettings.cubecolors) {
+    let svg = combined[caseId];
+    if (!svg) {
+        return '';
+    }
+    for (const [key, value] of Object.entries(defaultCubeColors.default)) {
+        svg = svg.replaceAll(value, `cc-${key}`);
+    }
+    for (const [key, value] of Object.entries({ ...defaultCubeColors.default, ...palette })) {
+        svg = svg.replaceAll(`cc-${key}`, value);
+    }
+    return svg;
+}
+
+function getCubeDiagramUrl(caseId) {
+    if (!combined[caseId]) {
+        return '';
+    }
+    if (!blobUrls[caseId]) {
+        const svg = renderCubeDiagram(caseId);
+        blobUrls[caseId] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    }
+    return blobUrls[caseId];
+}
+
+function refreshCubeDiagrams() {
+    const previousUrls = blobUrls;
+    blobUrls = {};
+    for (const image of document.querySelectorAll('img[data-cube-case]')) {
+        image.src = getCubeDiagramUrl(image.dataset.cubeCase);
+    }
+    for (const url of Object.values(previousUrls)) {
+        URL.revokeObjectURL(url);
+    }
+}
+
+function previewCubeColors(picker) {
+    const preview = document.getElementById('cubeColorPreview');
+    const caseId = combined[window.currentCase] ? window.currentCase : Object.keys(combined)[0];
+    const palette = picker
+        ? { ...currentSettings.cubecolors, [picker.id.slice(3)]: picker.value }
+        : currentSettings.cubecolors;
+    const svg = renderCubeDiagram(caseId, palette);
+    preview.hidden = !svg;
+    if (svg) {
+        preview.querySelector('img').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    }
+}
 
 function resize(event) {
     if (window.history.state != 'select') {
@@ -206,24 +256,6 @@ fetchAll("selected_algsets.json", "groups_info.json", "algsets_info.json", "algs
             Object.assign(selectionPresets['Default']['selCases'], selCases);
             Object.assign(selectionPresets['Default']['selectedAlgSets'], window.selectedAlgSets);
             loadSettings();
-            Object.entries(combined).map((entry) => {
-                if (k in blobUrls) {
-                    return;
-                }
-                var k = entry[0];
-                var svg = entry[1];
-                for (const [key, value] of Object.entries(defaultSettings['cubecolors'])) {
-                    svg = svg.replaceAll(value, `cc-${key}`)
-                }
-                for (const [key, value] of Object.entries(currentSettings['cubecolors'])) {
-                    svg = svg.replaceAll(`cc-${key}`, value)
-
-                }
-                const blob = new Blob([svg], {type: 'image/svg+xml'});
-                const url = URL.createObjectURL(blob);
-                blobUrls[k] = url;
-                }
-            )
         }
     ).then((_) => {
         fetch("../template.html")

@@ -12,6 +12,58 @@ dialog#settings input[type=text] {
     color: var(--text);
 }
 
+dialog#settings input[type=color] {
+    appearance: none;
+    align-self: center;
+    flex-shrink: 0;
+    width: 5.5em;
+    height: 1.65em;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
+    border-radius: 0.45em;
+    background: none;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+dialog#settings input[type=color]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+dialog#settings input[type=color]::-webkit-color-swatch {
+    border: 0;
+}
+
+dialog#settings input[type=color]::-moz-color-swatch {
+    border: 0;
+}
+
+dialog#settings input[type=color]:hover {
+    border-color: var(--text);
+}
+
+dialog#settings input[type=color]:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+#cubeColorPreview:not([hidden]) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    padding: 0.15em;
+    background-color: var(--panel);
+}
+
+#cubeColorPreview img {
+    width: 3.75em;
+    height: 3.75em;
+    object-fit: contain;
+}
+
 input[type=text]:focus {
     outline-style: solid;
     outline-color: var(--secondary);
@@ -44,6 +96,7 @@ summary.settingsSummary:hover {
     justify-content: space-between;
     gap: 1em;
     background-color: var(--background);
+    color: var(--text);
     border-radius: var(--borderRadius);
     padding: 0.3em;
 }

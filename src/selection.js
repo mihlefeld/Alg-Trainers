@@ -244,10 +244,10 @@ function makeDivNormal(groupname) {
                 var nameParts = alg_name.split("|");
                 caseSpan =  `<span class='caseSpan'>${nameParts[0]}</span><span class='caseSpan'>${nameParts[1]}</span>`
             }
-            var content = `${caseSpan}<img oncontextmenu='return false;' class='caseImage' id='sel${i}' src='${blobUrls[i]}'>`;
+            var content = `${caseSpan}<img oncontextmenu='return false;' class='caseImage' id='sel${i}' data-cube-case='${i}' src='${getCubeDiagramUrl(i)}'>`;
         } 
         else {
-            var content = `<img oncontextmenu='return false;' class='caseImage' id='sel${i}' src='${blobUrls[i]}'>`;
+            var content = `<img oncontextmenu='return false;' class='caseImage' id='sel${i}' data-cube-case='${i}' src='${getCubeDiagramUrl(i)}'>`;
         }
         s += `<div id='itemTd${i}' ${dblclick} onclick='itemClicked(${i})' class='${(sel ? "itemSel" : "itemUnsel")} borderedContainer' title='${alg_name}' name='${alg_name}'>${content}</div>`
     }
@@ -503,7 +503,7 @@ function renderSelection() {
     for (const [algset, isShown] of Object.entries(selectedAlgSets)) {
         if (isShown) {
             if (Object.keys(selectedAlgSets).length > 1) {
-                s += `<div class="borderedContainer pad" style='background-color: var(--backgroundDarker); color: var(--text);'><b>${algset}</b></div>`
+                s += `<div class="borderedContainer pad themePanel algsetHeading"><b>${algset}</b></div>`
             }
             for (const key of algsets[algset]) {
                 s += makeDivNormal(key)

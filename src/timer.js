@@ -525,7 +525,9 @@ function renderHint(i) {
         document.getElementById("boxImg").outerHTML = `<div id='boxImg' style='font-size: 8em; color: var(--secondaryText);'>${name}</div>`
     } 
     else {
-        document.getElementById("boxImg").src = blobUrls[i];
+        const image = document.getElementById("boxImg");
+        image.dataset.cubeCase = i;
+        image.src = getCubeDiagramUrl(i);
     }
 }
 
